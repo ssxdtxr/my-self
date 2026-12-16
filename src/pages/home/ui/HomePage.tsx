@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { queryKeys, useApi } from '@/shared/api';
+import { queryKeys, useApi, type Summary } from '@/shared/api';
+import { QuestsDone, StartQuest, StreakLost } from './HomeEmpty';
 import { HomeHeader } from './HomeHeader';
 import { LevelCard } from './LevelCard';
 import { QuestList } from './QuestList';
@@ -39,16 +40,35 @@ export function HomePage() {
         </>
       )}
 
-      {summary.isSuccess && (
+      {summary.isSuccess && <HomeContent summary={summary.data} today={new Date()} />}
+    </main>
+  );
+}
+
+function HomeContent({ summary, today }: { summary: Summary; today: Date }) {
+  const newbie = summary.bookCount === 0;
+  const allQuestsDone = summary.quests.every((q) => q.done);
+  return (
+    <>
+      <HomeHeader level={summary.level} today={today} />
+      <LevelCard {...summary} />
+      {newbie ? (
+        <StartQuest />
+      ) : (
         <>
-          <HomeHeader level={summary.data.level} today={new Date()} />
-          <LevelCard {...summary.data} />
-          <StatsRow {...summary.data} />
-          <StreakCard weekStreak={summary.data.weekStreak} recentWeeks={summary.data.recentWeeks} />
-          <QuestList quests={summary.data.quests} />
-          <RecentBooks books={summary.data.recentBooks} />
+          <StatsRow {...summary} />
+          {summary.weekStreak > 0 ? (
+            <StreakCard weekStreak={summary.weekStreak} recentWeeks={summary.recentWeeks} />
+          ) : (
+            <StreakLost />
+          )}
         </>
       )}
-    </main>
+      <QuestList
+        quests={summary.quests}
+        note={allQuestsDone && <QuestsDone resetAt={summary.questsResetAt} today={today} />}
+      />
+      <RecentBooks books={summary.recentBooks} />
+    </>
   );
 }

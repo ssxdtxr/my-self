@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { Quest, QuestId } from '@/shared/api';
 import { IconCheck, IconNewAuthor, IconPages, IconStar, type IconProps } from '@/shared/ui/quest-icons';
 
@@ -8,12 +8,14 @@ const ICONS: Record<QuestId, ComponentType<IconProps>> = {
   fiveStars: (props) => <IconStar filled {...props} />,
 };
 
-export function QuestList({ quests }: { quests: Quest[] }) {
+/** `note` goes between the heading and the list (e.g. "all quests done"). */
+export function QuestList({ quests, note }: { quests: Quest[]; note?: ReactNode }) {
   return (
     <section aria-labelledby="home-quests" className="flex flex-col gap-3">
       <h2 id="home-quests" className="font-display mx-1 mt-2 text-base font-bold">
         Квесты недели
       </h2>
+      {note}
       <ul className="flex flex-col gap-3">
         {quests.map((q) => {
           const Icon = q.done ? IconCheck : ICONS[q.id];

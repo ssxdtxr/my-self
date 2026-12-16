@@ -5,7 +5,7 @@ import { toISODate, type ShelfBook } from './engine/rules';
  * Seed shelves for the mock server. Pick one with `?scenario=` (see ./config.ts) or the dev panel.
  * Each scenario exists to show a state from the canvas mockups.
  */
-export const SCENARIOS = ['demo', 'empty', 'newbie', 'streak-lost', 'legend'] as const;
+export const SCENARIOS = ['demo', 'empty', 'newbie', 'streak-lost', 'quests-done', 'legend'] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
 export const SCENARIO_LABELS: Record<Scenario, string> = {
@@ -13,6 +13,7 @@ export const SCENARIO_LABELS: Record<Scenario, string> = {
   empty: 'Пустая полка',
   newbie: 'Одна книга',
   'streak-lost': 'Серия погасла',
+  'quests-done': 'Квесты недели выполнены',
   legend: 'Все медали, легендарный автор',
 };
 
@@ -47,6 +48,9 @@ function rows(scenario: Scenario): Row[] {
     case 'streak-lost':
       // The same shelf, finished three weeks earlier: nothing this week or last week.
       return DEMO.map(([t, a, p, g, r, ago]) => [t, a, p, g, r, ago + 21]);
+    case 'quests-done':
+      // A second book today, so this week has two books, a new author (Булгаков) and a 5★ book.
+      return [...DEMO, ['Собачье сердце', 'Михаил Булгаков', 160, 'Классика', 4, 0]];
     case 'legend':
       return [...DEMO, ...LEGEND_EXTRA];
     case 'demo':

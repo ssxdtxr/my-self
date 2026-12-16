@@ -50,6 +50,15 @@ describe('mock API', () => {
     expect(list.every((a) => a.unlocked)).toBe(true);
   });
 
+  it('quests-done scenario: every weekly quest is complete, whatever the weekday', async () => {
+    for (const day of [14, 16, 20]) {
+      const a = createMockApi(config({ scenario: 'quests-done' }), { now: () => new Date(2026, 11, day) });
+      const s = await a.getSummary();
+      expect(s.quests.every((q) => q.done)).toBe(true);
+      expect(s.weekStreak).toBeGreaterThan(0);
+    }
+  });
+
   it('lists books newest first and searches title and author', async () => {
     const a = api();
     const all = await a.listBooks();

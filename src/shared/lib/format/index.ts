@@ -1,1 +1,9 @@
-export { formatCompact, formatDayMonth, formatDayMonthLong, formatNumber, formatToday, plural } from './format';
+export {
+  daysUntil,
+  formatCompact,
+  formatDayMonth,
+  formatDayMonthLong,
+  formatNumber,
+  formatToday,
+  plural,
+} from './format';

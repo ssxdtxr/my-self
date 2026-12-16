@@ -23,12 +23,12 @@ Errors reject with `ApiError { code, message }`; `code` is one of `network`, `un
 
 URL parameters (also set by the dev panel):
 
-| Param      | Values                                             | Default                        |
-| ---------- | -------------------------------------------------- | ------------------------------ |
-| `scenario` | `demo`, `empty`, `newbie`, `streak-lost`, `legend` | `demo`                         |
-| `latency`  | ms per call                                        | `450`                          |
-| `fail`     | comma list of operations, or `all`                 | none                           |
-| `failWith` | `network`, `unavailable`, `server`                 | `unavailable`                  |
-| `persist`  | `0` keeps changes in memory only                   | on (localStorage per scenario) |
+| Param      | Values                                                            | Default                        |
+| ---------- | ----------------------------------------------------------------- | ------------------------------ |
+| `scenario` | `demo`, `empty`, `newbie`, `streak-lost`, `quests-done`, `legend` | `demo`                         |
+| `latency`  | ms per call                                                       | `450`                          |
+| `fail`     | comma list of operations, or `all`                                | none                           |
+| `failWith` | `network`, `unavailable`, `server`                                | `unavailable`                  |
+| `persist`  | `0` keeps changes in memory only                                  | on (localStorage per scenario) |
 
 Example: `/?scenario=empty&latency=1500` · `/?fail=addBook&failWith=network`.

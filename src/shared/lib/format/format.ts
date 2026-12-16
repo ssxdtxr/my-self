@@ -40,3 +40,9 @@ export function formatDayMonth(iso: string): string {
 export function formatDayMonthLong(iso: string): string {
   return parseISODate(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 }
+
+/** Whole days from `today` to the date `iso` (YYYY-MM-DD); 0 if it is today. */
+export function daysUntil(iso: string, today: Date): number {
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((parseISODate(iso).getTime() - from.getTime()) / 86_400_000);
+}

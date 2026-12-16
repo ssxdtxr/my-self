@@ -1,13 +1,14 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Scenario } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { renderWithApi, testApi } from '@/shared/lib/testing';
 import { HomePage } from './HomePage';
 
-async function renderHome(scenario: 'demo' | 'newbie' = 'demo') {
+async function renderHome(scenario: Scenario = 'demo') {
   const api = testApi({ scenario });
   const summary = await api.getSummary();
-  const rendered = renderWithApi(<HomePage />, { api });
+  const rendered = renderWithApi(<HomePage />, { api, route: '/' });
   await screen.findByRole('region', { name: 'Уровень' });
   return { ...rendered, summary };
 }
@@ -74,6 +75,50 @@ describe('HomePage', () => {
     await renderHome('newbie');
     const streak = screen.getByRole('region', { name: 'Серия' });
     expect(within(streak).getByText('неделя подряд')).toBeInTheDocument();
+  });
+
+  describe('empty states', () => {
+    it('a new reader gets a call to add the first book instead of counters and streak', async () => {
+      await renderHome('empty');
+      const start = screen.getByRole('region', { name: 'Начни свой квест' });
+      expect(within(start).getByRole('link', { name: 'Добавить книгу' })).toHaveAttribute('href', '/add');
+      expect(start).toHaveTextContent('Первая книга сразу даёт медаль «Первая страница» и карточку автора.');
+      expect(screen.getByText('Новичок')).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Итоги' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Серия' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Последние трофеи' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Квесты недели' })).toBeInTheDocument();
+    });
+
+    it('a lost streak offers to light it again', async () => {
+      await renderHome('streak-lost');
+      const lost = screen.getByRole('region', { name: 'Серия погасла' });
+      expect(lost).toHaveTextContent('Одна книга до воскресенья — и огонь загорится снова.');
+      expect(within(lost).getByRole('link', { name: 'Зажечь снова' })).toHaveAttribute('href', '/add');
+      expect(screen.queryByRole('region', { name: 'Серия' })).not.toBeInTheDocument();
+      expect(screen.getByRole('list', { name: 'Итоги' })).toBeInTheDocument();
+    });
+
+    it('all quests done: says when new ones come, the quests stay listed', async () => {
+      await renderHome('quests-done');
+      const done = screen.getByRole('region', { name: 'Все квесты недели выполнены' });
+      expect(done).toHaveTextContent('Новые появятся через 5 дней, в понедельник.');
+      const quests = within(screen.getByRole('region', { name: 'Квесты недели' })).getAllByRole('listitem');
+      expect(quests.every((q) => q.textContent.includes('готово'))).toBe(true);
+    });
+
+    it('on Sunday new quests come tomorrow', async () => {
+      vi.setSystemTime(new Date(2026, 11, 20));
+      await renderHome('quests-done');
+      expect(screen.getByRole('region', { name: 'Все квесты недели выполнены' })).toHaveTextContent(
+        'Новые появятся завтра, в понедельник.',
+      );
+    });
+
+    it('while quests are open there is no "all done" note', async () => {
+      await renderHome();
+      expect(screen.queryByRole('region', { name: 'Все квесты недели выполнены' })).not.toBeInTheDocument();
+    });
   });
 
   it('shows an error with a retry that recovers', async () => {

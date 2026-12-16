@@ -14,6 +14,7 @@ description: Check a screen of «Книжный квест» in the real browser
 | success      | `/?scenario=demo` (also `newbie`, `legend`)             |
 | empty        | `/?scenario=empty`                                      |
 | streak lost  | `/?scenario=streak-lost`                                |
+| quests done  | `/?scenario=quests-done`                                |
 | loading      | `/?latency=3000`                                        |
 | load error   | `/?fail=getSummary` (or the operation the screen reads) |
 | save error   | `/?fail=addBook&failWith=network`                       |

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatCompact, formatDayMonth, formatDayMonthLong, formatNumber, formatToday, plural } from './format';
+import {
+  daysUntil,
+  formatCompact,
+  formatDayMonth,
+  formatDayMonthLong,
+  formatNumber,
+  formatToday,
+  plural,
+} from './format';
 
 const BOOKS = ['книга', 'книги', 'книг'] as const;
 
@@ -35,5 +43,11 @@ describe('format', () => {
     expect(formatDayMonth('2026-10-26')).toBe('26.10');
     expect(formatDayMonth('2026-12-07')).toBe('7.12');
     expect(formatDayMonthLong('2026-10-26')).toBe('26 октября');
+  });
+
+  it('counts whole days to a date, across a DST change too', () => {
+    expect(daysUntil('2026-12-21', new Date(2026, 11, 16, 23, 30))).toBe(5);
+    expect(daysUntil('2026-12-21', new Date(2026, 11, 20))).toBe(1);
+    expect(daysUntil('2026-03-30', new Date(2026, 2, 27))).toBe(3);
   });
 });

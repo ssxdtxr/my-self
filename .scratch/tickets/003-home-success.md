@@ -1,6 +1,6 @@
 # 003: Главная показывает уровень, счётчики, серию, квесты и трофеи
 
-Status: review
+Status: done
 Spec: ../specs/001-home.md
 Blocked by: 001, 002
 Board: «02 · Главная»
