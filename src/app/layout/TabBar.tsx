@@ -9,7 +9,7 @@ const TABS: { to: '/' | '/shelf' | '/authors' | '/awards'; label: string; icon: 
   { to: '/awards', label: 'Награды', icon: IconAwards },
 ];
 
-/** Bottom navigation from the canvas: an icon-only glass capsule and a separate coral "add" button. */
+/** Bottom navigation from the canvas: an icon-only glass capsule and a separate glass "add" button. */
 export function TabBar() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
@@ -33,7 +33,7 @@ export function TabBar() {
           to="/add"
           aria-label="Добавить прочитанную книгу"
           title="Добавить книгу"
-          className="flex size-[66px] flex-none items-center justify-center rounded-full bg-linear-135 from-coral to-[#f2577f] shadow-[inset_0_1.5px_0_rgb(255_255_255/0.55),0_12px_28px_rgb(242_87_127/0.35)]"
+          className="glass flex size-[66px] flex-none items-center justify-center rounded-full bg-white/82 shadow-[inset_0_1.5px_0_#fff,0_0_0_1px_rgb(124_92_255/0.14),0_12px_28px_rgb(124_92_255/0.22)]"
         >
           <IconPlus size={30} aria-hidden="true" />
         </Link>

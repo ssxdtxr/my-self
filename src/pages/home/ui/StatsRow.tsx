@@ -1,0 +1,20 @@
+import type { Summary } from '@/shared/api';
+import { formatCompact, plural } from '@/shared/lib/format';
+
+export function StatsRow({ bookCount, authorCount, pages }: Pick<Summary, 'bookCount' | 'authorCount' | 'pages'>) {
+  const stats = [
+    { value: String(bookCount), label: plural(bookCount, ['книга', 'книги', 'книг']) },
+    { value: String(authorCount), label: plural(authorCount, ['автор', 'автора', 'авторов']) },
+    { value: formatCompact(pages), label: plural(pages, ['страница', 'страницы', 'страниц']) },
+  ];
+  return (
+    <ul aria-label="Итоги" className="grid grid-cols-3 gap-2.5">
+      {stats.map((s) => (
+        <li key={s.label} className="glass rounded-[20px] px-3 py-3.5">
+          <p className="font-display text-[22px] font-bold">{s.value}</p>
+          <p className="text-muted mt-0.5 text-xs">{s.label}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}

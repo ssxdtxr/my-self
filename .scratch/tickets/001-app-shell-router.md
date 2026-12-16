@@ -1,6 +1,6 @@
 # 001: Таб-бар и маршруты на TanStack Router
 
-Status: review
+Status: done
 Spec: ../specs/001-home.md
 Blocked by: none
 Board: «02 · Главная» (таб-бар)

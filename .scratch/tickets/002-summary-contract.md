@@ -1,6 +1,6 @@
 # 002: Сводка отдаёт последние книги, их опыт и дату смены квестов
 
-Status: review
+Status: done
 Spec: ../specs/001-home.md
 Blocked by: none
 Board: «02 · Главная» («Последние трофеи»)
