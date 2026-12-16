@@ -1,5 +1,5 @@
-import type { Book, Genre } from '../contracts';
-import { toISODate } from './engine/rules';
+import type { Genre } from '../contracts';
+import { toISODate, type ShelfBook } from './engine/rules';
 
 /**
  * Seed shelves for the mock server. Pick one with `?scenario=` (see ./config.ts) or the dev panel.
@@ -54,7 +54,8 @@ function rows(scenario: Scenario): Row[] {
   }
 }
 
-export function seedBooks(scenario: Scenario, now: Date): Book[] {
+/** Seed books without XP: the server works it out as if they were added in reading order. */
+export function seedBooks(scenario: Scenario, now: Date): ShelfBook[] {
   return rows(scenario).map(([title, author, pages, genre, rating, ago], i) => {
     const d = new Date(now);
     d.setDate(d.getDate() - ago);

@@ -17,9 +17,11 @@ export interface Book {
   rating: number;
   /** Local date, YYYY-MM-DD */
   finishedAt: string;
+  /** XP the book brought when it was added (book, new author, quests). Set by the server. */
+  xp: number;
 }
 
-export type NewBook = Omit<Book, 'id'>;
+export type NewBook = Omit<Book, 'id' | 'xp'>;
 
 export type RarityTone = 'common' | 'rare' | 'epic' | 'legendary';
 
@@ -84,6 +86,10 @@ export interface Summary {
   /** Last 8 weeks, oldest first. */
   recentWeeks: WeekMark[];
   quests: Quest[];
+  /** Up to 3 newest books (by finish date), newest first. */
+  recentBooks: Book[];
+  /** Monday the weekly quests start over, YYYY-MM-DD. */
+  questsResetAt: string;
 }
 
 export interface Reward {

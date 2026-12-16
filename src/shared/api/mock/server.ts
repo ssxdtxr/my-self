@@ -2,7 +2,7 @@ import { GENRES, type Book, type NewBook } from '../contracts';
 import { abortError, ApiError } from '../errors';
 import type { CallOptions, Operation, QuestApi } from '../types';
 import { DEFAULT_MOCK_CONFIG, type MockConfig } from './config';
-import { computeProgress, rewardFor, toISODate, XP_PER_LEVEL } from './engine/rules';
+import { computeProgress, nextWeekStart, rewardFor, toISODate, XP_PER_LEVEL, type ShelfBook } from './engine/rules';
 import { SCENARIOS, seedBooks } from './scenarios';
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -59,7 +59,8 @@ function validate(input: NewBook, today: string): string | null {
   return null;
 }
 
-function isBook(value: unknown): value is Book {
+/** A saved book; shelves saved before XP was stored have no `xp`. */
+function isSavedBook(value: unknown): value is ShelfBook & { xp?: number } {
   if (typeof value !== 'object' || value === null) return false;
   const b = value as Record<string, unknown>;
   return (
@@ -69,12 +70,27 @@ function isBook(value: unknown): value is Book {
     typeof b.pages === 'number' &&
     typeof b.rating === 'number' &&
     typeof b.finishedAt === 'string' &&
+    (b.xp === undefined || typeof b.xp === 'number') &&
     GENRES.some((g) => g === b.genre)
   );
 }
 
 function clean(input: NewBook): NewBook {
   return { ...input, title: input.title.trim(), author: input.author.trim().replace(/\s+/g, ' ') };
+}
+
+/** Give each book the XP it would have brought when added in reading order. */
+function withXp(shelf: ShelfBook[], now: Date): Book[] {
+  const order = shelf
+    .map((b, i) => ({ b, i }))
+    .sort((x, y) => x.b.finishedAt.localeCompare(y.b.finishedAt) || x.i - y.i);
+  const xp = new Map<string, number>();
+  const before: ShelfBook[] = [];
+  for (const { b } of order) {
+    xp.set(b.id, rewardFor(before, b, now).xp);
+    before.push(b);
+  }
+  return shelf.map((b) => ({ ...b, xp: xp.get(b.id) ?? 0 }));
 }
 
 function newestFirst(books: Book[]): Book[] {
@@ -102,12 +118,15 @@ export function createMockApi(config: MockConfig = DEFAULT_MOCK_CONFIG, deps: Mo
       const raw = storage?.getItem(key);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.every(isBook)) return parsed;
+        if (Array.isArray(parsed) && parsed.every(isSavedBook)) {
+          const saved = parsed as (ShelfBook & { xp?: number })[];
+          return saved.every((b): b is Book => b.xp !== undefined) ? saved : withXp(saved, now());
+        }
       }
     } catch {
       // A broken saved shelf falls back to the scenario's seed.
     }
-    return seedBooks(config.scenario, now());
+    return withXp(seedBooks(config.scenario, now()), now());
   }
 
   function save() {
@@ -141,6 +160,8 @@ export function createMockApi(config: MockConfig = DEFAULT_MOCK_CONFIG, deps: Mo
           weekStreak: p.weekStreak,
           recentWeeks: p.recentWeeks,
           quests: p.quests,
+          recentBooks: newestFirst(books).slice(0, 3),
+          questsResetAt: nextWeekStart(toISODate(now())),
         };
       }),
 
@@ -155,7 +176,7 @@ export function createMockApi(config: MockConfig = DEFAULT_MOCK_CONFIG, deps: Mo
 
     previewBook: (input, options) =>
       call('previewBook', options, () => {
-        const draft: Book = { ...clean(input), id: 'preview' };
+        const draft: ShelfBook = { ...clean(input), id: 'preview' };
         const reward = rewardFor(books, draft, now());
         return { xp: reward.xp, newAuthor: reward.newAuthor };
       }),
@@ -164,8 +185,9 @@ export function createMockApi(config: MockConfig = DEFAULT_MOCK_CONFIG, deps: Mo
       call('addBook', options, () => {
         const problem = validate(input, toISODate(now()));
         if (problem) throw new ApiError('validation', problem);
-        const book: Book = { ...clean(input), id: newId() };
-        const reward = rewardFor(books, book, now());
+        const entry: ShelfBook = { ...clean(input), id: newId() };
+        const reward = rewardFor(books, entry, now());
+        const book: Book = { ...entry, xp: reward.xp };
         books = [...books, book];
         save();
         return { book, reward };

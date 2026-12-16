@@ -110,6 +110,55 @@ describe('mock API', () => {
     expect((await again.listBooks()).total).toBe(1);
   });
 
+  describe('summary for the home screen', () => {
+    it('gives the three newest books, each with the XP it brought', async () => {
+      const s = await api().getSummary();
+      expect(s.recentBooks.map((b) => b.title)).toEqual([
+        'Мастер и Маргарита',
+        'Сто лет одиночества',
+        'Преступление и наказание',
+      ]);
+      expect(s.recentBooks.every((b) => b.xp > 0)).toBe(true);
+    });
+
+    it('a seeded book carries the reward it would have brought when added in order', async () => {
+      const [solaris] = (await api().listBooks({ query: 'Солярис' })).items;
+      // 50 + 240/8 + 10 for five stars + 40 new author + quests: new author 80, five stars 30.
+      expect(solaris?.xp).toBe(50 + 30 + 10 + 40 + 80 + 30);
+    });
+
+    it('an added book keeps the XP of its reward', async () => {
+      const a = api();
+      const { book, reward } = await a.addBook(DUNE);
+      expect(book.xp).toBe(reward.xp);
+      expect((await a.getSummary()).recentBooks).toContainEqual(book);
+    });
+
+    it('quests reset next Monday', async () => {
+      expect((await api().getSummary()).questsResetAt).toBe('2026-12-21');
+      const sunday = createMockApi(config(), { now: () => new Date(2026, 11, 20) });
+      expect((await sunday.getSummary()).questsResetAt).toBe('2026-12-21');
+    });
+
+    it('an empty shelf has no recent books', async () => {
+      expect((await api({ scenario: 'empty' }).getSummary()).recentBooks).toEqual([]);
+    });
+
+    it('a saved shelf from before XP was stored gets its XP back', async () => {
+      const old = [
+        { id: 'x', title: 'Т', author: 'А', pages: 80, genre: 'Роман', rating: 3, finishedAt: '2026-12-14' },
+      ];
+      const storage = {
+        getItem: () => JSON.stringify(old),
+        setItem: () => undefined,
+        removeItem: () => undefined,
+      };
+      const a = createMockApi(config({ persist: true }), { now: () => NOW, storage });
+      // 50 + 10 pages + 40 new author + 80 new-author quest
+      expect((await a.listBooks()).items[0]?.xp).toBe(180);
+    });
+  });
+
   it('returns copies, so callers cannot change the server state', async () => {
     const a = api();
     const first = await a.listBooks();

@@ -30,7 +30,7 @@ export function MockPanel() {
   };
 
   return (
-    <div className="fixed right-3 bottom-3 z-50 text-xs">
+    <div className="fixed top-3 right-3 z-50 text-xs">
       {open ? (
         <form
           className="glass w-72 space-y-3 rounded-2xl p-4"

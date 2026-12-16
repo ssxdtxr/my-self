@@ -21,6 +21,10 @@ export const DEFAULT_MOCK_CONFIG: MockConfig = {
   persist: true,
 };
 
+/** URL parameters that configure the mock; the router keeps them across navigation. */
+export const MOCK_SEARCH_PARAMS = ['scenario', 'latency', 'fail', 'failWith', 'persist'] as const;
+export type MockSearchParam = (typeof MOCK_SEARCH_PARAMS)[number];
+
 const FAILURES = ['network', 'unavailable', 'server'] as const;
 
 /**

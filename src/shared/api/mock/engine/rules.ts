@@ -16,6 +16,9 @@ import type {
 
 export const XP_PER_LEVEL = 400;
 export const NEW_AUTHOR_BONUS = 40;
+/** A book as the rules see it: the stored `xp` is their output, not their input. */
+export type ShelfBook = Omit<Book, 'xp'>;
+
 const LEVEL_TITLES = ['Новичок', 'Книгочей', 'Библиофил', 'Хранитель полок', 'Архивариус', 'Мудрец', 'Легенда'];
 
 export function bookXp(book: Pick<Book, 'pages' | 'rating'>): number {
@@ -27,6 +30,11 @@ export function authorKey(name: string): string {
 }
 
 // ---------- dates ----------
+
+/** Monday after the week that contains `date`: when the weekly quests start over. */
+export function nextWeekStart(date: string): string {
+  return addWeeks(weekStart(date), 1);
+}
 
 export function toISODate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -81,7 +89,7 @@ interface QuestRule {
   title: string;
   goal: number;
   reward: number;
-  measure: (weekBooks: Book[], newAuthorsThisWeek: number) => number;
+  measure: (weekBooks: ShelfBook[], newAuthorsThisWeek: number) => number;
 }
 
 const QUEST_RULES: QuestRule[] = [
@@ -116,7 +124,7 @@ export interface Progress {
   recentWeeks: { week: string; active: boolean }[];
 }
 
-export function computeProgress(books: Book[], now: Date = new Date()): Progress {
+export function computeProgress(books: ShelfBook[], now: Date = new Date()): Progress {
   const sorted = [...books].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
 
   // Authors, in order of first appearance; first week each author was read.
@@ -129,7 +137,7 @@ export function computeProgress(books: Book[], now: Date = new Date()): Progress
   }
 
   // Books by week.
-  const byWeek = new Map<string, Book[]>();
+  const byWeek = new Map<string, ShelfBook[]>();
   for (const b of sorted) {
     const w = weekStart(b.finishedAt);
     byWeek.set(w, [...(byWeek.get(w) ?? []), b]);
@@ -199,12 +207,12 @@ export function computeProgress(books: Book[], now: Date = new Date()): Progress
   };
 }
 
-export function previewGain(books: Book[], draft: Book, now: Date = new Date()): number {
+export function previewGain(books: ShelfBook[], draft: ShelfBook, now: Date = new Date()): number {
   return computeProgress([...books, draft], now).xp - computeProgress(books, now).xp;
 }
 
 /** What the reader earned by adding `added` to `before`. */
-export function rewardFor(before: Book[], added: Book, now: Date = new Date()): Reward {
+export function rewardFor(before: ShelfBook[], added: ShelfBook, now: Date = new Date()): Reward {
   const a = computeProgress(before, now);
   const b = computeProgress([...before, added], now);
   const had = new Set(a.achievements.filter((x) => x.unlocked).map((x) => x.id));

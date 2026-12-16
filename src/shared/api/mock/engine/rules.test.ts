@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Book } from '../../contracts';
-import { authorRarity, bookXp, computeProgress, previewGain, weekStart } from './rules';
+import { authorRarity, bookXp, computeProgress, previewGain, weekStart, type ShelfBook } from './rules';
 
-const book = (over: Partial<Book> = {}): Book => ({
+const book = (over: Partial<ShelfBook> = {}): ShelfBook => ({
   id: Math.random().toString(36).slice(2),
   title: 'Солярис',
   author: 'Станислав Лем',

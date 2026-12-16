@@ -3,15 +3,18 @@
 Types: `src/shared/api/contracts.ts` (the source of truth). Implemented today by the in-browser mock
 (`src/shared/api/mock`). A real backend must serve the same shapes under `/api`.
 
-| Operation (`QuestApi`) | HTTP (proposed)           | Returns                                                                   |
-| ---------------------- | ------------------------- | ------------------------------------------------------------------------- |
-| `getSummary`           | `GET /api/summary`        | `Summary` — level, XP, counters, streak, last 8 weeks, this week's quests |
-| `listBooks({ query })` | `GET /api/books?query=`   | `BookList` — newest first, `total` ignores the query                      |
-| `previewBook(NewBook)` | `POST /api/books/preview` | `BookPreview` — XP the book would give, new author or not                 |
-| `addBook(NewBook)`     | `POST /api/books`         | `AddBookResult` — saved book and its `Reward`                             |
-| `deleteBook(id)`       | `DELETE /api/books/:id`   | nothing (204)                                                             |
-| `listAuthors`          | `GET /api/authors`        | `AuthorCard[]` — most books first                                         |
-| `listAchievements`     | `GET /api/achievements`   | `Achievement[]` — all 9, locked ones included                             |
+| Operation (`QuestApi`) | HTTP (proposed)           | Returns                                                                                                     |
+| ---------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `getSummary`           | `GET /api/summary`        | `Summary` — level, XP, counters, streak, last 8 weeks, this week's quests, 3 newest books, quest reset date |
+| `listBooks({ query })` | `GET /api/books?query=`   | `BookList` — newest first, `total` ignores the query                                                        |
+| `previewBook(NewBook)` | `POST /api/books/preview` | `BookPreview` — XP the book would give, new author or not                                                   |
+| `addBook(NewBook)`     | `POST /api/books`         | `AddBookResult` — saved book and its `Reward`                                                               |
+| `deleteBook(id)`       | `DELETE /api/books/:id`   | nothing (204)                                                                                               |
+| `listAuthors`          | `GET /api/authors`        | `AuthorCard[]` — most books first                                                                           |
+| `listAchievements`     | `GET /api/achievements`   | `Achievement[]` — all 9, locked ones included                                                               |
+
+Every `Book` carries `xp`: what it brought when it was added (the book, a new author, quests it completed). The
+server stores it; a client never computes it. `NewBook` has neither `id` nor `xp`.
 
 Errors reject with `ApiError { code, message }`; `code` is one of `network`, `unavailable`, `validation`,
 `not_found`, `server`. `message` is Russian and may be shown to the user.
