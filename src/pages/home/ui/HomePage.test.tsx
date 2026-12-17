@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Scenario } from '@/shared/api';
+import { ApiError, type Scenario } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { renderWithApi, testApi } from '@/shared/lib/testing';
 import { HomePage } from './HomePage';
@@ -121,17 +121,49 @@ describe('HomePage', () => {
     });
   });
 
-  it('shows an error with a retry that recovers', async () => {
-    let broken = true;
-    const real = testApi();
-    const api = {
-      ...real,
-      getSummary: () => (broken ? Promise.reject(new Error('Сервер недоступен')) : real.getSummary()),
-    };
-    const { user } = renderWithApi(<HomePage />, { api });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Сервер недоступен');
-    broken = false;
-    await user.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(await screen.findByText('Уровень 5')).toBeInTheDocument();
+  describe('load error', () => {
+    it('no connection: says so and offers a retry', async () => {
+      renderWithApi(<HomePage />, { api: testApi({ fail: new Set(['getSummary']), failWith: 'network' }), route: '/' });
+      const alert = await screen.findByRole('alert');
+      expect(within(alert).getByRole('heading', { name: 'Не удалось загрузить прогресс' })).toBeInTheDocument();
+      expect(alert).toHaveTextContent('Нет связи. Проверь интернет.');
+      expect(within(alert).getByRole('button', { name: 'Повторить' })).toBeEnabled();
+    });
+
+    it.each(['unavailable', 'server'] as const)('%s: the server did not answer', async (failWith) => {
+      renderWithApi(<HomePage />, { api: testApi({ fail: new Set(['getSummary']), failWith }), route: '/' });
+      expect(await screen.findByRole('alert')).toHaveTextContent('Сервер не ответил. Попробуй ещё раз.');
+    });
+
+    it('retry: the button waits for the answer, then the home screen appears', async () => {
+      const real = testApi();
+      let answer: (() => void) | null = null;
+      let calls = 0;
+      const api = {
+        ...real,
+        getSummary: () => {
+          calls += 1;
+          if (calls === 1) return Promise.reject(new ApiError('network', 'нет сети'));
+          return new Promise<Awaited<ReturnType<typeof real.getSummary>>>((resolve) => {
+            answer = () => void real.getSummary().then(resolve);
+          });
+        },
+      };
+      const { user } = renderWithApi(<HomePage />, { api, route: '/' });
+      await user.click(await screen.findByRole('button', { name: 'Повторить' }));
+      const waiting = await screen.findByRole('button', { name: 'Загружаем…' });
+      expect(waiting).toBeDisabled();
+      answer!();
+      expect(await screen.findByText('Уровень 5')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('retry that fails again keeps the error and the button', async () => {
+      const api = testApi({ fail: new Set(['getSummary']), failWith: 'server' });
+      const { user } = renderWithApi(<HomePage />, { api, route: '/' });
+      await user.click(await screen.findByRole('button', { name: 'Повторить' }));
+      expect(await screen.findByRole('button', { name: 'Повторить' })).toBeEnabled();
+      expect(screen.getByRole('alert')).toHaveTextContent('Сервер не ответил');
+    });
   });
 });

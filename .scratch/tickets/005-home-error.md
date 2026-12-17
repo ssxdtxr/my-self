@@ -1,6 +1,6 @@
 # 005: Ошибка загрузки главной и повтор
 
-Status: ready
+Status: review
 Spec: ../specs/001-home.md
 Blocked by: 003
 Board: «Ошибки загрузки · Главная»

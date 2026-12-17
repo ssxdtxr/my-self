@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { renderWithApi, testApi } from '@/shared/lib/testing';
 import { createAppRouter } from './router';
 
-function renderAt(url: string) {
+function renderAt(url: string, api = testApi()) {
   const router = createAppRouter({ history: createMemoryHistory({ initialEntries: [url] }) });
-  const rendered = renderWithApi(<RouterProvider router={router} />, { api: testApi() });
+  const rendered = renderWithApi(<RouterProvider router={router} />, { api });
   return { ...rendered, router };
 }
 
@@ -57,5 +57,13 @@ describe('app routes and tab bar', () => {
     await user.click(screen.getByRole('link', { name: 'На главную' }));
     await screen.findByRole('heading', { name: 'Книжный квест' });
     expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('the tab bar keeps working when the home screen failed to load', async () => {
+    const { user, router } = renderAt('/', testApi({ fail: new Set(['getSummary']) }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await user.click(tab('Полка'));
+    expect(await screen.findByRole('heading', { name: 'Полка' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/shelf');
   });
 });
