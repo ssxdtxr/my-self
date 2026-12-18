@@ -6,7 +6,12 @@ export function StatsRow({ bookCount, authorCount, pages }: Pick<Summary, 'bookC
   const stats = [
     { value: bookCount, format: String, label: plural(bookCount, ['книга', 'книги', 'книг']) },
     { value: authorCount, format: String, label: plural(authorCount, ['автор', 'автора', 'авторов']) },
-    { value: pages, format: formatCompact, label: plural(pages, ['страница', 'страницы', 'страниц']) },
+    {
+      value: pages,
+      format: formatCompact,
+      // "3,1k" reads as "3,1 тысячи", so the word agrees with the thousands: always "страниц".
+      label: pages >= 1000 ? 'страниц' : plural(pages, ['страница', 'страницы', 'страниц']),
+    },
   ];
   return (
     <ul aria-label="Итоги" className="grid grid-cols-3 gap-2.5">

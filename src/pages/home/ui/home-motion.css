@@ -1,13 +1,20 @@
 /*
  * Home entrance, after the board «02 · Главная»: cards rise into place one after another, list rows
  * follow their section, the XP bar fills. Only the loaded screen gets `.home-cascade`.
+ *
+ * Only leaves move: a glass card is animated itself, never through an ancestor. An ancestor with
+ * opacity or a filter cuts the card off its backdrop, and the frosted blur would pop in at the end.
+ * `--n` is set on the main column's children and inherited by their rows, which add their own `--k`.
  * With reduced motion everything is shown in its final state at once.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .home-cascade > *,
-  .home-cascade > section > ul > li {
+  .home-cascade > header > *,
+  .home-cascade > .glass,
+  .home-cascade > ul > li,
+  .home-cascade > section:not(.glass) > :is(h2, .glass),
+  .home-cascade > section:not(.glass) > ul > li {
     animation: home-rise 0.8s var(--ease-spring) backwards;
-    animation-delay: calc(var(--n, 0) * 60ms + 80ms);
+    animation-delay: calc((var(--n, 0) + var(--k, 0)) * 60ms + 80ms);
   }
 
   .home-cascade > :nth-child(2) {
@@ -28,14 +35,20 @@
   .home-cascade > :nth-child(7) {
     --n: 6;
   }
-  .home-cascade > section > ul > li:nth-child(1) {
-    --n: 5;
-  }
-  .home-cascade > section > ul > li:nth-child(2) {
-    --n: 6;
-  }
-  .home-cascade > section > ul > li:nth-child(3) {
+  .home-cascade > :nth-child(8) {
     --n: 7;
+  }
+  .home-cascade ul > li:nth-child(2) {
+    --k: 1;
+  }
+  .home-cascade ul > li:nth-child(3) {
+    --k: 2;
+  }
+  .home-cascade ul > li:nth-child(4) {
+    --k: 3;
+  }
+  .home-cascade > section:not(.glass) > .glass {
+    --k: 1;
   }
 
   .xp-fill {
@@ -47,7 +60,6 @@
   from {
     opacity: 0;
     transform: perspective(700px) translateY(28px) rotateX(-24deg) scale(0.95);
-    filter: blur(5px);
   }
 }
 

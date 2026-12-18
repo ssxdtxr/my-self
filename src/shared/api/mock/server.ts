@@ -119,8 +119,7 @@ export function createMockApi(config: MockConfig = DEFAULT_MOCK_CONFIG, deps: Mo
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.every(isSavedBook)) {
-          const saved = parsed as (ShelfBook & { xp?: number })[];
-          return saved.every((b): b is Book => b.xp !== undefined) ? saved : withXp(saved, now());
+          return parsed.every((b): b is Book => b.xp !== undefined) ? parsed : withXp(parsed, now());
         }
       }
     } catch {

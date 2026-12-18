@@ -59,6 +59,14 @@ describe('app routes and tab bar', () => {
     expect(router.state.location.pathname).toBe('/');
   });
 
+  it('the tab bar works while the home screen is still loading', async () => {
+    const { user, router } = renderAt('/', testApi({ latency: 10_000 }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Загружаем прогресс');
+    await user.click(tab('Полка'));
+    expect(await screen.findByRole('heading', { name: 'Полка' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/shelf');
+  });
+
   it('the tab bar keeps working when the home screen failed to load', async () => {
     const { user, router } = renderAt('/', testApi({ fail: new Set(['getSummary']) }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();

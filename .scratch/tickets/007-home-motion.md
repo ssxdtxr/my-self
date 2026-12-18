@@ -1,6 +1,6 @@
 # 007: Анимации главной с учётом reduced motion
 
-Status: review
+Status: done
 Spec: ../specs/001-home.md
 Blocked by: 003, 004, 005, 006
 Board: «02 · Главная» (Main, кликабельный прототип)

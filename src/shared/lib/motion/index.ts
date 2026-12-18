@@ -1,1 +1,1 @@
-export { prefersReducedMotion, useCountUp } from './motion';
+export { prefersReducedMotion, useCountUp, usePrefersReducedMotion } from './motion';

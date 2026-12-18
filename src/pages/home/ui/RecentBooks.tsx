@@ -16,11 +16,9 @@ export function RecentBooks({ books }: { books: Book[] }) {
               <p className="truncate text-[15px] font-semibold">{b.title}</p>
               <p className="text-muted mt-0.5 text-[13px]">{b.author}</p>
             </div>
-            <p
-              className="text-amber-ink flex-none rounded-[10px] bg-[#ffaa3c]/16 px-[9px] py-[5px] text-xs font-bold"
-              aria-label={`+${b.xp} опыта`}
-            >
-              +{b.xp}
+            <p className="text-amber-ink flex-none rounded-[10px] bg-[#ffaa3c]/16 px-[9px] py-[5px] text-xs font-bold">
+              <span aria-hidden="true">+{b.xp}</span>
+              <span className="sr-only">+{b.xp} опыта</span>
             </p>
           </li>
         ))}

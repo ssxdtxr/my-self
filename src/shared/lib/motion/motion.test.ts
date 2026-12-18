@@ -2,8 +2,22 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { prefersReducedMotion, useCountUp } from './motion';
 
+/** A matchMedia stub whose "reduce" answer can be flipped later, notifying listeners like a browser. */
 function stubMotion(reduce: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduce'), media: query }));
+  const listeners = new Set<() => void>();
+  const state = { reduce };
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() {
+      return state.reduce && query.includes('reduce');
+    },
+    media: query,
+    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+  }));
+  return (next: boolean) => {
+    state.reduce = next;
+    listeners.forEach((fn) => fn());
+  };
 }
 
 afterEach(() => {
@@ -51,5 +65,17 @@ describe('useCountUp', () => {
     expect(result.current).toBe(240);
     act(() => rerender({ to: 300 }));
     expect(result.current).toBe(300);
+  });
+
+  it('keeps the shown value when reduced motion is switched off later', async () => {
+    const setReduce = stubMotion(true);
+    const { result, rerender } = renderHook(({ to }) => useCountUp(to, 120), { initialProps: { to: 240 } });
+    act(() => rerender({ to: 300 }));
+    act(() => setReduce(false));
+    rerender({ to: 300 });
+    expect(result.current).toBe(300);
+    // And it animates again from there.
+    rerender({ to: 400 });
+    await waitFor(() => expect(result.current).toBe(400));
   });
 });

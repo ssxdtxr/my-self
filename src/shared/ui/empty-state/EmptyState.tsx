@@ -12,18 +12,21 @@ interface Props {
   /** Small print under the actions: a tip or what happens next. */
   hint?: ReactNode;
   compact?: boolean;
+  /** 3 when the state sits inside a section that already has an h2. */
+  headingLevel?: 2 | 3;
 }
 
 /**
  * One pattern for every "nothing to show" moment: a living illustration, what is missing and why,
  * the one action that fixes it, and a tip about what comes next.
  */
-export function EmptyState({ art, title, children, actions, hint, compact = false }: Props) {
+export function EmptyState({ art, title, children, actions, hint, compact = false, headingLevel = 2 }: Props) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   return (
     <section className={`glass empty-state rounded-[26px] ${compact ? 'compact' : ''}`} aria-label={title}>
       <EmptyArtwork art={art} />
       <div className="empty-body">
-        <h2 className="empty-title">{title}</h2>
+        <Heading className="empty-title">{title}</Heading>
         <div className="empty-text text-muted">{children}</div>
         {actions && <div className="empty-actions">{actions}</div>}
         {hint && <p className="empty-hint">{hint}</p>}

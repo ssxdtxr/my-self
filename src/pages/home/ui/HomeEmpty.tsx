@@ -42,9 +42,10 @@ export function StreakLost() {
 /** Every weekly quest is done: when the next ones come. */
 export function QuestsDone({ resetAt, today }: { resetAt: string; today: Date }) {
   const days = daysUntil(resetAt, today);
-  const when = days <= 1 ? 'завтра' : `через ${days} ${plural(days, ['день', 'дня', 'дней'])}`;
+  // 0 or less: the summary was fetched before the reset and is shown on the reset day itself.
+  const when = days <= 0 ? 'сегодня' : days === 1 ? 'завтра' : `через ${days} ${plural(days, ['день', 'дня', 'дней'])}`;
   return (
-    <EmptyState art="done" title="Все квесты недели выполнены" compact>
+    <EmptyState art="done" title="Все квесты недели выполнены" compact headingLevel={3}>
       Новые появятся {when}, в понедельник. А опыт за книги идёт как обычно.
     </EmptyState>
   );

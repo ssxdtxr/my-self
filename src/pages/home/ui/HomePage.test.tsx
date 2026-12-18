@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type Scenario } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { renderWithApi, testApi } from '@/shared/lib/testing';
+import { QuestsDone } from './HomeEmpty';
 import { HomePage } from './HomePage';
 
 async function renderHome(scenario: Scenario = 'demo') {
@@ -34,6 +35,22 @@ describe('HomePage', () => {
     expect(within(stats).getByText(String(summary.authorCount))).toBeInTheDocument();
     expect(within(stats).getByText('авторов')).toBeInTheDocument();
     expect(within(stats).getByText('3,1k')).toBeInTheDocument();
+    // The word agrees with the number on screen, not with the exact 3104.
+    expect(within(stats).getByText('страниц')).toBeInTheDocument();
+  });
+
+  it('section titles are level-2 headings under the page title', async () => {
+    await renderHome();
+    expect(screen.getByRole('heading', { level: 1, name: 'Книжный квест' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Квесты недели',
+      'Последние трофеи',
+    ]);
+  });
+
+  it('the loaded screen gets the entrance cascade', async () => {
+    await renderHome();
+    expect(screen.getByRole('main')).toHaveClass('home-cascade');
   });
 
   it('shows the week streak with the last 8 weeks, this week last', async () => {
@@ -65,9 +82,11 @@ describe('HomePage', () => {
     const books = within(screen.getByRole('region', { name: 'Последние трофеи' })).getAllByRole('listitem');
     expect(books).toHaveLength(3);
     summary.recentBooks.forEach((b, i) => {
-      expect(books[i]).toHaveTextContent(b.title);
-      expect(books[i]).toHaveTextContent(b.author);
-      expect(books[i]).toHaveTextContent(`+${b.xp}`);
+      const item = books[i];
+      if (!item) throw new Error(`no row for ${b.title}`);
+      expect(item).toHaveTextContent(b.title);
+      expect(item).toHaveTextContent(b.author);
+      expect(within(item).getByText(`+${b.xp} опыта`)).toHaveClass('sr-only');
     });
   });
 
@@ -103,6 +122,7 @@ describe('HomePage', () => {
       await renderHome('quests-done');
       const done = screen.getByRole('region', { name: 'Все квесты недели выполнены' });
       expect(done).toHaveTextContent('Новые появятся через 5 дней, в понедельник.');
+      expect(within(done).getByRole('heading', { level: 3, name: 'Все квесты недели выполнены' })).toBeInTheDocument();
       const quests = within(screen.getByRole('region', { name: 'Квесты недели' })).getAllByRole('listitem');
       expect(quests.every((q) => q.textContent.includes('готово'))).toBe(true);
     });
@@ -113,6 +133,11 @@ describe('HomePage', () => {
       expect(screen.getByRole('region', { name: 'Все квесты недели выполнены' })).toHaveTextContent(
         'Новые появятся завтра, в понедельник.',
       );
+    });
+
+    it('on the reset day itself (a summary fetched before midnight) new quests come today', () => {
+      render(<QuestsDone resetAt="2026-12-21" today={new Date(2026, 11, 21)} />);
+      expect(screen.getByRole('region')).toHaveTextContent('Новые появятся сегодня, в понедельник.');
     });
 
     it('while quests are open there is no "all done" note', async () => {
@@ -160,14 +185,17 @@ describe('HomePage', () => {
     it('shows a skeleton announced once as "Загружаем прогресс", then the content', async () => {
       renderWithApi(<HomePage />, { api: testApi({ latency: 30 }), route: '/' });
       const status = await screen.findByRole('status');
-      expect(status).toHaveAccessibleName('Загружаем прогресс');
+      // A live region announces its content, so the words are inside it, and nothing busy hides it.
+      expect(status).toHaveTextContent('Загружаем прогресс');
+      expect(status.closest('[aria-busy="true"]')).toBeNull();
       expect(screen.getAllByRole('status')).toHaveLength(1);
-      expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('main').querySelector('[aria-busy="true"]')).not.toBeNull();
       expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      expect(screen.getByRole('main')).not.toHaveClass('home-cascade');
 
       expect(await screen.findByRole('region', { name: 'Уровень' })).toBeInTheDocument();
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
-      expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'false');
+      expect(screen.getByRole('main').querySelector('[aria-busy="true"]')).toBeNull();
     });
   });
 
@@ -178,6 +206,8 @@ describe('HomePage', () => {
       expect(within(alert).getByRole('heading', { name: 'Не удалось загрузить прогресс' })).toBeInTheDocument();
       expect(alert).toHaveTextContent('Нет связи. Проверь интернет.');
       expect(within(alert).getByRole('button', { name: 'Повторить' })).toBeEnabled();
+      expect(alert).toHaveTextContent('Книги и опыт никуда не делись — они хранятся на сервере.');
+      expect(screen.getByRole('heading', { level: 1, name: 'Книжный квест' })).toBeInTheDocument();
     });
 
     it.each(['unavailable', 'server'] as const)('%s: the server did not answer', async (failWith) => {
@@ -206,6 +236,31 @@ describe('HomePage', () => {
       answer!();
       expect(await screen.findByText('Уровень 5')).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      // The focused button is gone; focus lands on the page title instead of the document body.
+      expect(screen.getByRole('heading', { level: 1, name: 'Книжный квест' })).toHaveFocus();
+    });
+
+    it('a failed refresh keeps the loaded progress and offers a retry', async () => {
+      const real = testApi();
+      let failing = false;
+      const api = {
+        ...real,
+        getSummary: () => (failing ? Promise.reject(new ApiError('network', 'нет сети')) : real.getSummary()),
+      };
+      const { user, client } = renderWithApi(<HomePage />, { api, route: '/' });
+      await screen.findByRole('region', { name: 'Уровень' });
+
+      failing = true;
+      await client.refetchQueries();
+      const notice = await screen.findByRole('alert');
+      expect(notice).toHaveTextContent('Не удалось обновить прогресс');
+      expect(screen.getByRole('region', { name: 'Уровень' })).toBeInTheDocument();
+      expect(screen.queryByText('Не удалось загрузить прогресс')).not.toBeInTheDocument();
+
+      failing = false;
+      await user.click(within(notice).getByRole('button', { name: 'Повторить' }));
+      await vi.waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+      expect(screen.getByRole('region', { name: 'Уровень' })).toBeInTheDocument();
     });
 
     it('retry that fails again keeps the error and the button', async () => {

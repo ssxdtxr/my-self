@@ -27,3 +27,24 @@ export function HomeLoadError({ error, retrying, onRetry }: Props) {
     </div>
   );
 }
+
+/** A refresh failed but the last loaded progress is still on screen: say so quietly, offer a retry. */
+export function HomeRefreshError({ retrying, onRetry }: Omit<Props, 'error'>) {
+  return (
+    <div role="alert" className="glass flex items-center gap-3 rounded-[20px] px-4 py-3">
+      <p className="min-w-0 flex-1 text-[13px]">
+        <strong className="font-semibold">Не удалось обновить прогресс.</strong>{' '}
+        <span className="text-muted">Показаны последние данные.</span>
+      </p>
+      <button
+        type="button"
+        className="text-violet flex-none text-[13px] font-bold disabled:opacity-60"
+        onClick={onRetry}
+        disabled={retrying}
+        aria-busy={retrying}
+      >
+        {retrying ? 'Обновляем…' : 'Повторить'}
+      </button>
+    </div>
+  );
+}
