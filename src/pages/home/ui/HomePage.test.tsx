@@ -121,6 +121,21 @@ describe('HomePage', () => {
     });
   });
 
+  describe('loading', () => {
+    it('shows a skeleton announced once as "Загружаем прогресс", then the content', async () => {
+      renderWithApi(<HomePage />, { api: testApi({ latency: 30 }), route: '/' });
+      const status = await screen.findByRole('status');
+      expect(status).toHaveAccessibleName('Загружаем прогресс');
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.queryByRole('region')).not.toBeInTheDocument();
+
+      expect(await screen.findByRole('region', { name: 'Уровень' })).toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'false');
+    });
+  });
+
   describe('load error', () => {
     it('no connection: says so and offers a retry', async () => {
       renderWithApi(<HomePage />, { api: testApi({ fail: new Set(['getSummary']), failWith: 'network' }), route: '/' });
