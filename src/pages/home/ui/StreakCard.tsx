@@ -1,5 +1,6 @@
 import type { WeekMark } from '@/shared/api';
 import { formatDayMonth, formatDayMonthLong, plural } from '@/shared/lib/format';
+import { CountUp } from '@/shared/ui/count-up';
 import { IconCheck, IconFlame } from '@/shared/ui/quest-icons';
 
 export function StreakCard({ weekStreak, recentWeeks }: { weekStreak: number; recentWeeks: WeekMark[] }) {
@@ -12,7 +13,9 @@ export function StreakCard({ weekStreak, recentWeeks }: { weekStreak: number; re
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline gap-1.5">
-            <span className="font-display text-[26px] font-bold text-[#e5612f]">{weekStreak}</span>
+            <span className="font-display text-[26px] font-bold text-[#e5612f]">
+              <CountUp value={weekStreak} duration={800} />
+            </span>
             <span className="text-[15px] font-bold">{plural(weekStreak, ['неделя', 'недели', 'недель'])} подряд</span>
           </p>
           {thisWeekCounted ? (

@@ -1,0 +1,58 @@
+/*
+ * Home entrance, after the board «02 · Главная»: cards rise into place one after another, list rows
+ * follow their section, the XP bar fills. Only the loaded screen gets `.home-cascade`.
+ * With reduced motion everything is shown in its final state at once.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .home-cascade > *,
+  .home-cascade > section > ul > li {
+    animation: home-rise 0.8s var(--ease-spring) backwards;
+    animation-delay: calc(var(--n, 0) * 60ms + 80ms);
+  }
+
+  .home-cascade > :nth-child(2) {
+    --n: 1;
+  }
+  .home-cascade > :nth-child(3) {
+    --n: 2;
+  }
+  .home-cascade > :nth-child(4) {
+    --n: 3;
+  }
+  .home-cascade > :nth-child(5) {
+    --n: 4;
+  }
+  .home-cascade > :nth-child(6) {
+    --n: 5;
+  }
+  .home-cascade > :nth-child(7) {
+    --n: 6;
+  }
+  .home-cascade > section > ul > li:nth-child(1) {
+    --n: 5;
+  }
+  .home-cascade > section > ul > li:nth-child(2) {
+    --n: 6;
+  }
+  .home-cascade > section > ul > li:nth-child(3) {
+    --n: 7;
+  }
+
+  .xp-fill {
+    animation: xp-fill 1.1s var(--ease-swift) 0.35s backwards;
+  }
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateY(28px) rotateX(-24deg) scale(0.95);
+    filter: blur(5px);
+  }
+}
+
+@keyframes xp-fill {
+  from {
+    width: 0;
+  }
+}

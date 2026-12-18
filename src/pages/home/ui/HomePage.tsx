@@ -10,6 +10,7 @@ import { QuestList } from './QuestList';
 import { RecentBooks } from './RecentBooks';
 import { StatsRow } from './StatsRow';
 import { StreakCard } from './StreakCard';
+import './home-motion.css';
 
 export function HomePage() {
   const api = useApi();
@@ -25,7 +26,7 @@ export function HomePage() {
   return (
     <main
       aria-busy={summary.isPending && !failed}
-      className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-14 pb-36"
+      className={`${summary.isSuccess ? 'home-cascade ' : ''}mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-14 pb-36`}
     >
       {summary.isSuccess && <HomeContent summary={summary.data} today={new Date()} />}
       {failed && <h1 className="font-display text-[26px] font-bold">Книжный квест</h1>}

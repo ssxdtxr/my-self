@@ -1,6 +1,6 @@
 # 006: Скелетон главной при загрузке
 
-Status: review
+Status: done
 Spec: ../specs/001-home.md
 Blocked by: 003
 Board: «Загрузка · Главная»

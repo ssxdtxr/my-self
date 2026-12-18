@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type Scenario } from '@/shared/api';
 import { formatNumber } from '@/shared/lib/format';
 import { renderWithApi, testApi } from '@/shared/lib/testing';
@@ -118,6 +118,41 @@ describe('HomePage', () => {
     it('while quests are open there is no "all done" note', async () => {
       await renderHome();
       expect(screen.queryByRole('region', { name: 'Все квесты недели выполнены' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('motion', () => {
+    function stubMotion(reduce: boolean) {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduce'), media: query }));
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('while numbers count up, they already read as their final values', async () => {
+      stubMotion(false);
+      const { summary } = await renderHome();
+      const level = screen.getByRole('region', { name: 'Уровень' });
+      const stats = screen.getByRole('list', { name: 'Итоги' });
+      const streak = screen.getByRole('region', { name: 'Серия' });
+      expect(within(stats).getAllByText('0')[0]).toHaveAttribute('aria-hidden', 'true');
+
+      expect(within(level).getByText(formatNumber(summary.xp).replace('\u00a0', ' '))).toBeInTheDocument();
+      expect(within(level).getByText(`${summary.xpIntoLevel} / 400 XP`)).toBeInTheDocument();
+      expect(within(stats).getByText('9')).toBeInTheDocument();
+      expect(within(stats).getByText(String(summary.authorCount))).toBeInTheDocument();
+      expect(within(stats).getByText('3,1k')).toBeInTheDocument();
+      expect(within(streak).getByText('9')).toBeInTheDocument();
+    });
+
+    it('with reduced motion shows final values at once, nothing rolls', async () => {
+      stubMotion(true);
+      await renderHome();
+      const stats = screen.getByRole('list', { name: 'Итоги' });
+      expect(within(stats).queryAllByText('0')).toHaveLength(0);
+      expect(within(stats).getByText('9')).not.toHaveClass('sr-only');
+      expect(within(stats).getByText('3,1k')).not.toHaveClass('sr-only');
     });
   });
 
