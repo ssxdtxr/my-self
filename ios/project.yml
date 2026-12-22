@@ -45,7 +45,12 @@ targets:
   ReadingQuestTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [ReadingQuestTests]
+    sources:
+      - path: ReadingQuestTests
+        excludes: ['Fixtures']
+      - path: ReadingQuestTests/Fixtures
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: ReadingQuest
     settings:

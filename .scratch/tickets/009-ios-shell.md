@@ -20,7 +20,7 @@ Board: «02 · Главная» (таб-бар, фон), заглушки «Ск
 - [x] Given главная when нажата «Награды» then заглушка раздела «Награды», вкладка помечена как выбранная; «На главную» возвращает на главную.
 - [x] Given любая вкладка when нажат «+» then открывается шторка-заглушка; свайп вниз и «Закрыть» её закрывают.
 - [x] Given VoiceOver when фокус на таб-баре then метки «Главная», «Полка», «Авторы», «Награды», «Добавить прочитанную книгу».
-- [ ] Given push в GitHub when CI then job iOS на macos-14 с Xcode 15.4 выполняет `make check` и проходит.
+- [x] Given push в GitHub when CI then job iOS на macOS выполняет `make check` и проходит.
 
 ## Notes
 
@@ -34,4 +34,4 @@ Board: «02 · Главная» (таб-бар, фон), заглушки «Ск
   `docs/agents/workflow.md` и скилле `verify-ui`; `README.md` — ссылка на `docs/ios.md`.
 - Симулятор «iPhone 15» создаётся `make simulator`, если его нет (на Mac был только рантайм iOS 17.5).
 - Скриншоты экранов: `make screenshots` (UI-тесты вызывают `saveScreenshot`).
-- CI проверяется после push.
+- CI: образ macos-14 выведен из оборота, job идёт на macos-latest (Xcode 26.6, симулятор iPhone 17 Pro), первый прогон зелёный за ~10 минут.

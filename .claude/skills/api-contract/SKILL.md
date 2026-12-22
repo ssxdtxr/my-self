@@ -14,5 +14,8 @@ Four places change together, in this order:
 3. `docs/api.md` — the table row and any new error case.
 4. Tests in `src/shared/api/mock/server.test.ts`: happy path, validation/not_found, failure injection.
 
+5. iOS (`ios/`, once the operation is used there): `Core/API` types and `QuestAPI`, `Core/Mock` rules and
+   `MockQuestServer`, XCTest cases; `make fixtures` re-exports the web mock's answers that the Swift port must match.
+
 Then `queryKeys` if it is a new read, `npm run check`, and tell the user in plain words what the contract now
 promises — it is what the backend will have to implement.

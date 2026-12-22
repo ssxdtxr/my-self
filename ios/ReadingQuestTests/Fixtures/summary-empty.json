@@ -1,0 +1,74 @@
+{
+  "xp": 0,
+  "level": 1,
+  "levelTitle": "Новичок",
+  "xpIntoLevel": 0,
+  "xpPerLevel": 400,
+  "bookCount": 0,
+  "authorCount": 0,
+  "pages": 0,
+  "genreCount": 0,
+  "weekStreak": 0,
+  "recentWeeks": [
+    {
+      "week": "2026-10-26",
+      "active": false
+    },
+    {
+      "week": "2026-11-02",
+      "active": false
+    },
+    {
+      "week": "2026-11-09",
+      "active": false
+    },
+    {
+      "week": "2026-11-16",
+      "active": false
+    },
+    {
+      "week": "2026-11-23",
+      "active": false
+    },
+    {
+      "week": "2026-11-30",
+      "active": false
+    },
+    {
+      "week": "2026-12-07",
+      "active": false
+    },
+    {
+      "week": "2026-12-14",
+      "active": false
+    }
+  ],
+  "quests": [
+    {
+      "id": "twoBooks",
+      "title": "Прочитай 2 книги за неделю",
+      "goal": 2,
+      "reward": 120,
+      "current": 0,
+      "done": false
+    },
+    {
+      "id": "newAuthor",
+      "title": "Открой нового автора",
+      "goal": 1,
+      "reward": 80,
+      "current": 0,
+      "done": false
+    },
+    {
+      "id": "fiveStars",
+      "title": "Поставь книге 5 звёзд",
+      "goal": 1,
+      "reward": 30,
+      "current": 0,
+      "done": false
+    }
+  ],
+  "recentBooks": [],
+  "questsResetAt": "2026-12-21"
+}

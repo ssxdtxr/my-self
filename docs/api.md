@@ -32,3 +32,7 @@ URL parameters (also set by the dev panel):
 | `persist`  | `0` keeps changes in memory only                                  | on (localStorage per scenario) |
 
 Example: `/?scenario=empty&latency=1500` · `/?fail=addBook&failWith=network`.
+
+The iOS app has a Swift port of the mock (`ios/ReadingQuest/Core/Mock`) configured by launch arguments with the
+same names and values, plus `-now YYYY-MM-DD` (see `docs/ios.md`). Its answers are checked against fixtures exported
+from this mock (`ios/scripts/export-mock-fixtures.mjs`).

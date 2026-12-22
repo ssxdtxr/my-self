@@ -15,6 +15,7 @@ make run          # build, install and launch in the simulator
 make screenshots  # UI tests that save screens to ios/build/screenshots, for comparing with the boards
 make format       # fix formatting and autocorrectable lint issues
 make icons        # re-export icons from src/shared/ui/quest-icons (needs npm install in the repo root)
+make fixtures     # re-export the web mock's summaries that the Swift mock must match
 ```
 
 `make` creates the "iPhone 15" simulator if it is missing (a fresh Mac has only the runtime). Another device:
@@ -22,7 +23,8 @@ make icons        # re-export icons from src/shared/ui/quest-icons (needs npm in
 
 ## Layout
 
-- `ReadingQuest/App` — entry point, shell, tab bar.
+- `ReadingQuest/App` — entry point, shell, tab bar, `AppDependencies` (API and "today" from launch arguments).
+- `ReadingQuest/Core/API` — the contract; `ReadingQuest/Core/Mock` — the mock server and game rules.
 - `ReadingQuest/Features/<Feature>` — screens and their state.
 - `ReadingQuest/DesignSystem` — colour tokens (`Palette`), fonts (`Typography`: Unbounded, Inter, Dynamic Type),
   `glass` modifier, `OrbBackground`, `QuestIconView`.
@@ -40,7 +42,26 @@ size; `muted` greys out an inactive tab like `is-muted` on the web. Icon motion 
 `saveScreenshot("name")` in a UI test writes `$RQ_SCREENSHOTS/name.png` when the variable is set
 (`make screenshots` sets it). For the running app: `xcrun simctl io booted screenshot home.png`.
 
-## Mock server arguments
+## Mock server
 
-Arrive with ticket 010 (`-scenario`, `-latency`, `-fail`, `-failWith`, `-persist`, `-now`), e.g.
-`make run ARGS="-scenario empty"`.
+`Core/Mock` is a Swift port of the web mock (`src/shared/api/mock`): the game rules, the scenarios and the
+server, behind `QuestAPI` (`Core/API`, mirroring `contracts.ts`). Screens get it from
+`@Environment(\.dependencies)` and never compute rules themselves.
+
+Launch arguments, the same as the web URL parameters (`docs/api.md`):
+
+| Argument    | Values                                                            | Default       |
+| ----------- | ----------------------------------------------------------------- | ------------- |
+| `-scenario` | `demo`, `empty`, `newbie`, `streak-lost`, `quests-done`, `legend` | `demo`        |
+| `-latency`  | ms per call                                                       | `450`         |
+| `-fail`     | comma list of operations, or `all`                                | none          |
+| `-failWith` | `network`, `unavailable`, `server`                                | `unavailable` |
+| `-persist`  | `0` keeps changes in memory only                                  | on            |
+| `-now`      | `YYYY-MM-DD`, a fixed "today" for tests and screenshots           | real date     |
+
+`make run ARGS="-scenario empty -latency 1500"`; in UI tests `app.launchArguments = [...]`. With `persist` each
+scenario's shelf is a JSON file in Application Support/MockServer of the app's container.
+
+Parity with the web: `make fixtures` runs the web mock on 16 December 2026 (and a Sunday and a Monday) and saves
+every scenario's summary to `ReadingQuestTests/Fixtures`; `MockSummaryParityTests` requires the Swift server to
+return exactly the same. Re-export after changing the web rules or scenarios.

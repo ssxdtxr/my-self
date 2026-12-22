@@ -10,3 +10,5 @@ description: Add a mock data scenario or failure mode so a UI state can be reach
 3. Add a test in `server.test.ts` that proves the scenario shows the intended state (e.g. streak 0, all medals).
 4. Add the row to the scenarios table in `docs/api.md` and to the state table in the `verify-ui` skill if it
    is a new state to check. The dev panel picks it up automatically.
+5. iOS: the same rows in `ios/ReadingQuest/Core/Mock/Scenarios.swift`, then `make fixtures` in `ios/` and
+   `make test` (the parity test covers every scenario).
