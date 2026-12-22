@@ -18,6 +18,10 @@ npm run build
 
 Use npm only. Node 22 (`.nvmrc`).
 
+The native iOS app (SwiftUI) lives in `ios/`: `cd ios && make check`. How to build, run and screenshot it:
+`docs/ios.md`. Same rules apply there: game rules belong to the (mock) server, every state is handled, UI copy
+is Russian, VoiceOver labels and Reduce Motion are required.
+
 ## Stack
 
 React 19, TypeScript strict (`noUncheckedIndexedAccess`), Vite 8, Tailwind CSS 4 (tokens in

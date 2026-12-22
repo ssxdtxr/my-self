@@ -11,7 +11,7 @@ const LAYERS = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
 const below = (layer) => LAYERS.slice(LAYERS.indexOf(layer) + 1);
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', '.scratch'] },
+  { ignores: ['dist', 'coverage', 'node_modules', '.scratch', 'ios/build'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   jsxA11y.flatConfigs.recommended,

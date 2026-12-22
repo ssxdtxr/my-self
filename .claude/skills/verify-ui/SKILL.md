@@ -24,3 +24,11 @@ description: Check a screen of «Книжный квест» in the real browser
    (switch `fail` off in the dev panel and press retry), watch animations settle.
 5. Screenshots may lag behind animations: when a state looks wrong, confirm via the DOM before reporting.
 6. Report per state OK / difference, and the states you could not reach. Reset the viewport afterwards.
+
+## iOS (`ios/`)
+
+1. `cd ios && make check` must pass.
+2. UI tests launch the app in each state with mock arguments (`-scenario`, `-latency`, `-fail`, `-failWith`,
+   `-now 2026-12-16`) and call `saveScreenshot("<state>")`. `make screenshots` writes them to `ios/build/screenshots`.
+3. Look at every screenshot next to its canvas board; check VoiceOver labels in the UI tests (queries by label).
+4. Report per state OK / difference, and what could not be checked (motion, haptics, VoiceOver order).

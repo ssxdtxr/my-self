@@ -1,0 +1,23 @@
+included:
+  - ReadingQuest
+  - ReadingQuestTests
+  - ReadingQuestUITests
+excluded:
+  - build
+  - ReadingQuest.xcodeproj
+opt_in_rules:
+  - empty_count
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - sorted_imports
+  - private_swiftui_state
+  - accessibility_label_for_image
+line_length:
+  warning: 120
+  error: 140
+identifier_name:
+  excluded: [id, x, y, xp]
+disabled_rules:
+  - trailing_comma
+  - opening_brace

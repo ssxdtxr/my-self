@@ -2,3 +2,6 @@ dist
 coverage
 package-lock.json
 .scratch
+ios/build
+ios/ReadingQuest.xcodeproj
+ios/ReadingQuest/Resources/Assets.xcassets

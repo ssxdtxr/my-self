@@ -1,0 +1,9 @@
+--swiftversion 5.10
+--exclude build,ReadingQuest.xcodeproj
+--indent 4
+--maxwidth 120
+--wraparguments before-first
+--wrapcollections before-first
+--self remove
+--importgrouping alpha
+--header strip
