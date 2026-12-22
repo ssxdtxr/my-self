@@ -13,16 +13,21 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-14
+    # macos-14 (the only image with Xcode 15.4) is retired; the latest image builds with its default Xcode.
+    runs-on: macos-latest
     timeout-minutes: 30
     defaults:
       run:
         working-directory: ios
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 15.4
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+      - name: Show Xcode and pick a simulator
+        run: |
+          xcodebuild -version
+          device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9]+( Pro)?' )
+          echo "Simulator: $device"
+          echo "SIMULATOR=$device" >> "$GITHUB_ENV"
       - name: Install XcodeGen, SwiftLint, SwiftFormat
         run: brew install xcodegen swiftlint swiftformat
       - name: Lint, unit and UI tests
-        run: make check
+        run: make check SIMULATOR="$SIMULATOR" OS=latest
