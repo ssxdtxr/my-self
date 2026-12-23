@@ -10,6 +10,8 @@ make run     # собрать и запустить в симуляторе (н�
 ```
 
 - Сборка, запуск, аргументы мока, скриншоты: `docs/ios.md`
+- На телефон через SideStore (без платного аккаунта, обновления после каждого пуша): добавь источник
+  `https://github.com/ssxdtxr/my-self/releases/download/sidestore/source.json` — подробно в `docs/ios.md`
 - Дизайн: https://claude.ai/artifact/NNpayNEypJMjnNiUw8pZHH (`docs/design.md`)
 - API и моки: `docs/api.md` · правила игры: `docs/game-rules.md`
 - Правила разработки: `AGENTS.md` · процесс: `docs/agents/workflow.md` · харнесс: `docs/agents/harness.md`

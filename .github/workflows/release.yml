@@ -1,0 +1,62 @@
+name: Release for SideStore
+
+# After iOS CI passes on main: build an unsigned .ipa (SideStore signs it on the phone with the user's Apple ID),
+# publish it as a prerelease build-<n>, and refresh source.json in the permanent "sidestore" release, whose URL
+# the user adds to SideStore once. See docs/ios.md.
+on:
+  workflow_run:
+    workflows: [iOS]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: ${{ github.run_number }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build unsigned .ipa
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          make ipa BUILD="$BUILD"
+      - name: Publish build-${{ env.BUILD }}
+        run: |
+          notes=$(git log -1 --format=%s "$SHA")
+          gh release create "build-$BUILD" ios/build/ipa/ReadingQuest.ipa \
+            --target "$SHA" --prerelease --title "Сборка $BUILD (0.1.$BUILD)" --notes "$notes"
+          echo "NOTES=$notes" >> "$GITHUB_ENV"
+      - name: Refresh source.json in the "sidestore" release
+        run: |
+          gh release view sidestore >/dev/null 2>&1 || \
+            gh release create sidestore --target "$SHA" --latest=false --title "Источник для SideStore" \
+              --notes "Добавь в SideStore источник: https://github.com/${{ github.repository }}/releases/download/sidestore/source.json"
+          gh release download sidestore --pattern source.json --output previous.json || true
+          python3 -I ios/scripts/sidestore_source.py --previous previous.json --out source.json \
+            --repo "${{ github.repository }}" --version "0.1.$BUILD" --build "$BUILD" \
+            --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --url "https://github.com/${{ github.repository }}/releases/download/build-$BUILD/ReadingQuest.ipa" \
+            --ipa ios/build/ipa/ReadingQuest.ipa --notes "$NOTES"
+          gh release upload sidestore source.json --clobber
+      - name: Keep the 10 newest builds
+        run: |
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done

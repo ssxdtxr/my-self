@@ -72,3 +72,28 @@ Scenarios: `demo` (9 books, a 9-week streak), `empty`, `newbie` (one book), `str
 from the repository; see git history before the iOS-only commit). `MockSummaryParityTests` requires the server to
 return exactly these. When a rule or a scenario changes on purpose, update the fixture in the same change and say
 why.
+
+## On the phone via SideStore
+
+No Apple Developer account is needed: every push to `main` that passes iOS CI is built by
+`.github/workflows/release.yml` into an unsigned `ReadingQuest.ipa` (GitHub release `build-<n>`, version
+`0.1.<n>`), and `source.json` in the permanent `sidestore` release is updated. SideStore signs the app on the phone
+with a free Apple ID. Locally: `make ipa BUILD=<n>` → `ios/build/ipa/ReadingQuest.ipa`.
+
+Source URL: `https://github.com/ssxdtxr/my-self/releases/download/sidestore/source.json`
+
+Once, with the Mac (instructions: https://docs.sidestore.io):
+
+1. Install SideStore on the iPhone and sign in with your Apple ID; it needs a pairing file made on the Mac.
+2. On the iPhone: Settings → Privacy & Security → Developer Mode → on (restart).
+3. In SideStore: Sources → + → the source URL above → «Книжный квест» → Install.
+
+After that: a new build appears in SideStore about 15–20 minutes after the push (CI + release); tap «Update».
+Data stays: the bundle id does not change, so the mock's books in Application Support survive updates.
+
+Limits of a free Apple ID: the signature lasts 7 days — SideStore refreshes it itself (open it at least once a
+week; if the app stopped opening, open SideStore → My Apps → Refresh); at most 3 sideloaded apps at a time.
+An older build: install it from the list of versions in SideStore or from the GitHub release (the 10 newest are kept).
+
+The app icon is `Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` (1024×1024, opaque; the clay «shelf»
+icon on the orb background).

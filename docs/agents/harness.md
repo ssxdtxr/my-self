@@ -12,7 +12,8 @@
 | `make screenshots` | UI-тесты со скриншотами состояний в `ios/build/screenshots`             |
 | `make format`      | исправить форматирование и то, что SwiftLint умеет чинить сам           |
 
-В CI (`.github/workflows/ios.yml`) на macOS выполняется `make check` с теми же версиями линтеров.
+В CI (`.github/workflows/ios.yml`) на macOS выполняется `make check` с теми же версиями линтеров. После успешного
+CI на `main` `.github/workflows/release.yml` собирает `.ipa` для SideStore (`make ipa`) и обновляет источник.
 
 ## Моковый сервер
 

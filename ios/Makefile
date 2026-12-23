@@ -4,7 +4,7 @@ OS ?= 17.5
 DESTINATION = platform=iOS Simulator,name=$(SIMULATOR),OS=$(OS)
 DERIVED = build/DerivedData
 
-.PHONY: generate simulator lint format build test check run screenshots clean
+.PHONY: generate simulator lint format build test check run screenshots ipa clean
 
 generate:
 	xcodegen generate --quiet
@@ -47,6 +47,18 @@ run: build
 	open -a Simulator
 	xcrun simctl install booted $(DERIVED)/Build/Products/Debug-iphonesimulator/ReadingQuest.app
 	xcrun simctl launch --terminate-running-process booted app.readingquest.ios $(ARGS)
+
+# Неподписанный ReadingQuest.ipa для SideStore (он подписывает сам). Номер сборки: make ipa BUILD=42
+BUILD ?= 1
+ipa: generate
+	xcodebuild build -project ReadingQuest.xcodeproj -scheme ReadingQuest -configuration Release \
+	  -destination 'generic/platform=iOS' -derivedDataPath $(DERIVED) -quiet \
+	  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+	  CURRENT_PROJECT_VERSION=$(BUILD) MARKETING_VERSION=0.1.$(BUILD)
+	rm -rf build/ipa && mkdir -p build/ipa/Payload
+	cp -R $(DERIVED)/Build/Products/Release-iphoneos/ReadingQuest.app build/ipa/Payload/
+	cd build/ipa && zip -qry ReadingQuest.ipa Payload
+	@echo build/ipa/ReadingQuest.ipa
 
 clean:
 	rm -rf build ReadingQuest.xcodeproj
