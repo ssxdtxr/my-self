@@ -30,3 +30,32 @@ func fixtureSummary(_ name: String) throws -> Summary {
 }
 
 private final class FixtureToken {}
+
+/// A fake API that answers `getSummary` from a script, one result per call (the last one repeats).
+actor ScriptedAPI: QuestAPI {
+    private var summaries: [Result<Summary, APIError>]
+    private var examples: [Result<Summary, APIError>]
+    private(set) var summaryCalls = 0
+
+    init(summaries: [Result<Summary, APIError>], examples: [Result<Summary, APIError>] = []) {
+        self.summaries = summaries
+        self.examples = examples
+    }
+
+    func getSummary() async throws -> Summary {
+        summaryCalls += 1
+        return try next(&summaries).get()
+    }
+
+    func loadExample() async throws -> Summary {
+        try next(&examples).get()
+    }
+
+    private func next(_ script: inout [Result<Summary, APIError>]) -> Result<Summary, APIError> {
+        guard let first = script.first else { return .failure(APIError(code: .server, message: "нет ответа")) }
+        if script.count > 1 { script.removeFirst() }
+        return first
+    }
+}
+
+let networkError = APIError(code: .network, message: "Нет соединения с сервером")

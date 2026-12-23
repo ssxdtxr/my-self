@@ -16,6 +16,12 @@ final class HomeModel {
     private(set) var state: State = .loading
     /// The example did not load; the screen shows an alert (ticket 021).
     private(set) var exampleError: APIError?
+    /// «Повторить» on the error screen is in flight: the button reads «Загружаем…».
+    private(set) var isRetrying = false
+    /// Pull-to-refresh failed: the last data stays with a banner.
+    private(set) var refreshError: APIError?
+    /// The banner's «Повторить» is in flight: «Обновляем…».
+    private(set) var isRefreshing = false
 
     var content: HomeContent? {
         if case let .loaded(content) = state { return content }
@@ -38,6 +44,29 @@ final class HomeModel {
             // The screen went away; keep what is shown.
         } catch {
             state = .failed(Self.apiError(error))
+        }
+    }
+
+    /// «Повторить» on the error screen: the error stays on screen until the answer.
+    func retry() async {
+        isRetrying = true
+        defer { isRetrying = false }
+        await load()
+    }
+
+    /// Pull-to-refresh and the banner's «Повторить»: the data stays on screen during the request.
+    func refresh() async {
+        guard case .loaded = state else { return await retry() }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        do {
+            let summary = try await api.getSummary()
+            state = .loaded(HomeContent(summary: summary, today: now()))
+            refreshError = nil
+        } catch is CancellationError {
+            // Keep what is shown.
+        } catch {
+            refreshError = Self.apiError(error)
         }
     }
 

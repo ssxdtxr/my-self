@@ -10,6 +10,7 @@ struct HomeView: View {
     var startWithExample = false
     @Environment(\.dependencies) private var dependencies
     @State private var model: HomeModel?
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -17,22 +18,38 @@ struct HomeView: View {
                 VStack(spacing: 16) {
                     switch model?.state ?? .loading {
                     case let .loaded(content):
-                        HomeSections(content: content, onAddBook: onAddBook) {
-                            Task { await model?.loadExample() }
-                        }
+                        HomeSections(
+                            content: content,
+                            titleFocus: $titleFocused,
+                            refreshError: model?.refreshError != nil,
+                            isRefreshing: model?.isRefreshing ?? false,
+                            onRetryRefresh: { Task { await model?.refresh() } },
+                            onAddBook: onAddBook,
+                            onExample: { Task { await model?.loadExample() } }
+                        )
                     case .loading:
                         HomeTitle(today: Format.today(dependencies.now()), level: nil, loading: true)
                         HomeSkeleton(accessibilityLabel: "Загружаем прогресс", showsHeader: false)
                     case .loadingExample:
                         HomeSkeleton(accessibilityLabel: "Загружаем пример полки", message: "Загружаем пример…")
-                    case .failed:
-                        HomeTitle(today: nil, level: nil)
+                    case let .failed(error):
+                        HomeTitle(today: Format.today(dependencies.now()), level: nil)
+                        HomeErrorView(
+                            content: HomeErrorContent(error: error),
+                            isRetrying: model?.isRetrying ?? false,
+                            onRetry: retry
+                        )
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 24)
                 .id(HomeView.top)
+            }
+            .refreshable {
+                // SwiftUI cancels the refresh task when the content redraws mid-request; run it on its own.
+                let model = model
+                await Task { await model?.refresh() }.value
             }
             .onChange(of: scrollToTop) {
                 withAnimation(.snappy) { proxy.scrollTo(HomeView.top, anchor: .top) }
@@ -49,16 +66,32 @@ struct HomeView: View {
         }
     }
 
+    @MainActor private func retry() {
+        Task {
+            await model?.retry()
+            // After a successful retry VoiceOver lands on «Книжный квест».
+            if model?.content != nil { titleFocused = true }
+        }
+    }
+
     private static let top = "home-top"
 }
 
 private struct HomeSections: View {
     let content: HomeContent
+    let titleFocus: AccessibilityFocusState<Bool>.Binding
+    let refreshError: Bool
+    let isRefreshing: Bool
+    let onRetryRefresh: () -> Void
     let onAddBook: () -> Void
     let onExample: () -> Void
 
     var body: some View {
         HomeTitle(today: content.today, level: content.level.number)
+            .accessibilityFocused(titleFocus)
+        if refreshError {
+            RefreshFailedBanner(isRefreshing: isRefreshing, onRetry: onRetryRefresh)
+        }
         LevelCard(level: content.level)
         if let start = content.start {
             NoticeCard(notice: start, icon: .quest, onAction: onAddBook, onSecondaryAction: onExample)

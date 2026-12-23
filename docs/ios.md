@@ -48,7 +48,8 @@ set by size; `muted` greys the clay out, as for an inactive tab. A new icon: add
 `QuestAPI` (`Core/API`, `docs/api.md`). Screens get it from `@Environment(\.dependencies)` and never compute rules
 themselves.
 
-Launch arguments:
+Launch arguments (`-failTimes 1`: fail once, then answer — a retry that works; `-failAfter 1`: load fine, then
+fail — a pull-to-refresh that fails):
 
 | Argument    | Values                                                            | Default       |
 | ----------- | ----------------------------------------------------------------- | ------------- |
@@ -56,6 +57,8 @@ Launch arguments:
 | `-latency`  | ms per call                                                       | `450`         |
 | `-fail`     | comma list of operations, or `all`                                | none          |
 | `-failWith` | `network`, `unavailable`, `server`                                | `unavailable` |
+| `-failTimes`| only the first N calls of the `-fail` operations break            | all break     |
+| `-failAfter`| the first N calls of the `-fail` operations go through            | `0`           |
 | `-persist`  | `0` keeps changes in memory only                                  | on            |
 | `-now`      | `YYYY-MM-DD`, a fixed "today" for tests and screenshots           | real date     |
 

@@ -82,7 +82,23 @@ struct HomeContent: Equatable {
     var questsDone: Notice?
 }
 
+/// The full-screen load error: texts by error code.
+struct HomeErrorContent: Equatable {
+    var title = "Не удалось загрузить прогресс"
+    var message: String
+    var hint = "Книги и опыт никуда не делись — они хранятся на сервере."
+
+    init(error: APIError) {
+        message = error.code == .network ? "Нет связи. Проверь интернет." : "Сервер не ответил. Попробуй ещё раз."
+    }
+
+    var announcement: String { "\(title). \(message)" }
+}
+
 extension HomeContent {
+    /// The banner after a failed pull-to-refresh.
+    static let refreshFailed = "Не удалось обновить прогресс. Показаны последние данные."
+
     init(summary: Summary, today: Date) {
         self.today = Format.today(today)
         level = Self.level(summary)

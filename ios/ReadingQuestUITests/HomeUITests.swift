@@ -152,4 +152,39 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
         XCTAssertFalse(loading.exists)
     }
+
+    @MainActor
+    func testNetworkErrorScreen() {
+        let app = launch(["-fail", "getSummary", "-failWith", "network"])
+        XCTAssertTrue(app.staticTexts["Не удалось загрузить прогресс"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Нет связи. Проверь интернет."].exists)
+        XCTAssertTrue(app.staticTexts["Книги и опыт никуда не делись — они хранятся на сервере."].exists)
+        XCTAssertTrue(app.buttons["Полка"].exists, "the tab bar works on the error")
+        saveScreenshot("home-error-network")
+    }
+
+    @MainActor
+    func testUnavailableErrorRetriesIntoTheHome() {
+        let app = launch(["-fail", "getSummary", "-failTimes", "1", "-latency", "1500"])
+        XCTAssertTrue(app.staticTexts["Сервер не ответил. Попробуй ещё раз."].waitForExistence(timeout: 6))
+        app.buttons["Повторить"].tap()
+        let busy = app.buttons["Загружаем…"]
+        XCTAssertTrue(busy.waitForExistence(timeout: 2))
+        XCTAssertFalse(busy.isEnabled)
+        XCTAssertTrue(app.staticTexts["Не удалось загрузить прогресс"].exists, "the error stays until the answer")
+        XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 6))
+    }
+
+    @MainActor
+    func testFailedRefreshKeepsTheDataWithABanner() {
+        let app = launch(["-fail", "getSummary", "-failAfter", "1", "-latency", "300"])
+        XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 5))
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        let banner = app.staticTexts["Не удалось обновить прогресс. Показаны последние данные."]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, label: "9 книг").exists, "the last data stays")
+        XCTAssertTrue(app.buttons["Повторить"].exists)
+        saveScreenshot("home-refresh-failed")
+    }
 }

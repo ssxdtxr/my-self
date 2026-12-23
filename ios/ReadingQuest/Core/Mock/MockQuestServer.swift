@@ -7,6 +7,8 @@ actor MockQuestServer: QuestAPI {
     private let now: @Sendable () -> Date
     private let storage: MockStorage?
     private var books: [Book]
+    /// Calls of the `fail` operations so far, for `failTimes` / `failAfter`.
+    private var failingCalls = 0
 
     private static let failureText: [MockFailure: String] = [
         .network: "Нет соединения с сервером",
@@ -64,13 +66,20 @@ actor MockQuestServer: QuestAPI {
         if config.latency > 0 {
             try await Task.sleep(for: .milliseconds(config.latency))
         }
-        if config.fail.contains(operation) {
+        if config.fail.contains(operation), shouldFail() {
             throw APIError(
                 code: APIError.Code(rawValue: config.failWith.rawValue) ?? .unavailable,
                 message: Self.failureText[config.failWith] ?? ""
             )
         }
         return try run()
+    }
+
+    private func shouldFail() -> Bool {
+        failingCalls += 1
+        guard failingCalls > config.failAfter else { return false }
+        guard let times = config.failTimes else { return true }
+        return failingCalls <= config.failAfter + times
     }
 
     private static func write(_ books: [Book], to storage: MockStorage?, scenario: Scenario) {

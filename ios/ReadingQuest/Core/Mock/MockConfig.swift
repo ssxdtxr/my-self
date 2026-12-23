@@ -5,7 +5,8 @@ enum MockFailure: String, Sendable, CaseIterable {
 }
 
 /// How the mock server behaves, read from launch arguments (Xcode scheme, `simctl launch`, UI tests):
-/// `-scenario empty -latency 0 -fail addBook,getSummary -failWith network -persist 0 -now 2026-12-16`.
+/// `-scenario empty -latency 0 -fail addBook,getSummary -failWith network -failTimes 1 -failAfter 0 -persist 0
+/// -now 2026-12-16`.
 /// `-fail all` breaks every call. Unknown values fall back to the defaults.
 struct MockConfig: Equatable, Sendable {
     var scenario: Scenario = .demo
@@ -14,6 +15,10 @@ struct MockConfig: Equatable, Sendable {
     /// Calls that fail with `failWith`.
     var fail: Set<APIOperation> = []
     var failWith: MockFailure = .unavailable
+    /// Only the first N calls of the `fail` operations break (`-failTimes 1`: fail once, then answer).
+    var failTimes: Int?
+    /// The first N calls of the `fail` operations go through, later ones break (`-failAfter 1`).
+    var failAfter = 0
     /// Keep changes on disk between launches.
     var persist = true
     /// A fixed "today" for tests and screenshots; nil means the real date.
@@ -39,6 +44,12 @@ extension MockConfig {
         }
         if let failWith = values["failWith"].flatMap(MockFailure.init(rawValue:)) {
             self.failWith = failWith
+        }
+        if let times = values["failTimes"].flatMap(Int.init), times >= 0 {
+            failTimes = times
+        }
+        if let after = values["failAfter"].flatMap(Int.init), after >= 0 {
+            failAfter = after
         }
         persist = values["persist"] != "0"
         now = values["now"].flatMap(LocalDate.date(from:))
