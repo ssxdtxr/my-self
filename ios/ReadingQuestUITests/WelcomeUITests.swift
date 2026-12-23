@@ -70,7 +70,7 @@ final class WelcomeUITests: XCTestCase {
 
     @MainActor
     func testSeeTheExampleLoadsItsBooks() {
-        let app = launch(["-firstLaunch", "1", "-latency", "1500"])
+        let app = launch(["-firstLaunch", "1", "-latency", "2500"])
         let button = app.buttons["Посмотреть на примере"]
         XCTAssertTrue(button.waitForExistence(timeout: 8))
         button.tap()
@@ -87,7 +87,7 @@ final class WelcomeUITests: XCTestCase {
 
     @MainActor
     func testExampleFromTheEmptyHome() {
-        let app = launch(["-firstLaunch", "0", "-latency", "800"])
+        let app = launch(["-firstLaunch", "0", "-latency", "2500"])
         let button = app.buttons["Пример"]
         XCTAssertTrue(button.waitForExistence(timeout: 8))
         button.tap()
