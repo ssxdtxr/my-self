@@ -1,6 +1,6 @@
 # Game rules (glossary)
 
-Implemented in `src/shared/api/mock/engine/rules.ts` (server side); the UI only displays them.
+Implemented in `ios/ReadingQuest/Core/Mock/Rules.swift` (the mock server's side); the UI only displays them.
 
 - **XP for a book:** 50 + pages / 8 (rounded) + 10 for a 5★ rating. **New author:** +40 XP.
 - **Level:** every 400 XP. Titles: Новичок, Книгочей, Библиофил, Хранитель полок, Архивариус, Мудрец, Легенда.

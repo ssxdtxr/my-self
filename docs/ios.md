@@ -1,11 +1,12 @@
 # iOS app
 
-Native SwiftUI version of «Книжный квест» in `ios/` (spec `.scratch/specs/003-ios-foundation-home.md`).
-The web app in `src/` stays as the behaviour reference.
+Native SwiftUI app «Книжный квест» in `ios/` (spec `.scratch/specs/003-ios-foundation-home.md`).
 
 ## Requirements
 
 Xcode 15.4 (iOS 17.5 simulator runtime), and from Homebrew: `brew install xcodegen swiftlint swiftformat`.
+The linters are pinned in CI to SwiftFormat 0.54.3 and SwiftLint 0.55.1; newer versions add rules, so keep
+local versions the same (or update the pin in `.github/workflows/ios.yml` together with the code).
 The Xcode project is generated from `ios/project.yml` and is not committed.
 
 ```sh
@@ -14,8 +15,6 @@ make check        # SwiftFormat --lint, SwiftLint --strict, unit and UI tests on
 make run          # build, install and launch in the simulator
 make screenshots  # UI tests that save screens to ios/build/screenshots, for comparing with the boards
 make format       # fix formatting and autocorrectable lint issues
-make icons        # re-export icons from src/shared/ui/quest-icons (needs npm install in the repo root)
-make fixtures     # re-export the web mock's summaries that the Swift mock must match
 ```
 
 `make` creates the "iPhone 15" simulator if it is missing (a fresh Mac has only the runtime). Another device:
@@ -28,14 +27,15 @@ make fixtures     # re-export the web mock's summaries that the Swift mock must 
 - `ReadingQuest/Features/<Feature>` — screens and their state.
 - `ReadingQuest/DesignSystem` — colour tokens (`Palette`), fonts (`Typography`: Unbounded, Inter, Dynamic Type),
   `glass` modifier, `OrbBackground`, `QuestIconView`.
-- `ReadingQuest/Resources` — fonts (OFL licences next to them), `Assets.xcassets/Icons` (generated, do not edit).
+- `ReadingQuest/Resources` — fonts (OFL licences next to them), `Assets.xcassets/Icons`.
 - `ReadingQuestTests` (XCTest unit tests), `ReadingQuestUITests` (XCUITest).
 
 ## Icons
 
-`make icons` renders every icon of `src/shared/ui/quest-icons` to a static SVG image set: `<name>-sm` with the
-small-size details hidden and `<name>-lg` for 32 pt and up. `QuestIconView(icon:size:muted:)` picks the set by
-size; `muted` greys out an inactive tab like `is-muted` on the web. Icon motion is not ported.
+Every icon is a static SVG image set: `<name>-sm` with fine details left out and `<name>-lg` for 32 pt and up
+(plus `level-shield`, the shield without a number, and `star-filled`). `QuestIconView(icon:size:muted:)` picks the
+set by size; `muted` greys the clay out, as for an inactive tab. A new icon: add both SVGs (24×24 viewBox,
+"Preserve Vector Data" on) and a case in `QuestIcon`; `DesignSystemTests` checks every case has both sets.
 
 ## Screenshots
 
@@ -44,11 +44,11 @@ size; `muted` greys out an inactive tab like `is-muted` on the web. Icon motion 
 
 ## Mock server
 
-`Core/Mock` is a Swift port of the web mock (`src/shared/api/mock`): the game rules, the scenarios and the
-server, behind `QuestAPI` (`Core/API`, mirroring `contracts.ts`). Screens get it from
-`@Environment(\.dependencies)` and never compute rules themselves.
+`Core/Mock` is the fake backend: the game rules (`docs/game-rules.md`), the scenarios and the server, behind
+`QuestAPI` (`Core/API`, `docs/api.md`). Screens get it from `@Environment(\.dependencies)` and never compute rules
+themselves.
 
-Launch arguments, the same as the web URL parameters (`docs/api.md`):
+Launch arguments:
 
 | Argument    | Values                                                            | Default       |
 | ----------- | ----------------------------------------------------------------- | ------------- |
@@ -62,6 +62,13 @@ Launch arguments, the same as the web URL parameters (`docs/api.md`):
 `make run ARGS="-scenario empty -latency 1500"`; in UI tests `app.launchArguments = [...]`. With `persist` each
 scenario's shelf is a JSON file in Application Support/MockServer of the app's container.
 
-Parity with the web: `make fixtures` runs the web mock on 16 December 2026 (and a Sunday and a Monday) and saves
-every scenario's summary to `ReadingQuestTests/Fixtures`; `MockSummaryParityTests` requires the Swift server to
-return exactly the same. Re-export after changing the web rules or scenarios.
+Scenarios: `demo` (9 books, a 9-week streak), `empty`, `newbie` (one book), `streak-lost`, `quests-done`
+(every weekly quest done), `legend` (every achievement, a legendary author).
+
+## Reference summaries
+
+`ReadingQuestTests/Fixtures/summary-*.json` are the summaries of every scenario on 16 December 2026 (and of
+`demo` on Sunday 20 and Monday 21 December), taken from the original rules implementation (the web mock, removed
+from the repository; see git history before the iOS-only commit). `MockSummaryParityTests` requires the server to
+return exactly these. When a rule or a scenario changes on purpose, update the fixture in the same change and say
+why.

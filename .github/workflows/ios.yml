@@ -3,9 +3,9 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ['ios/**', 'src/shared/ui/quest-icons/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml']
   pull_request:
-    paths: ['ios/**', 'src/shared/ui/quest-icons/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml']
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -27,7 +27,20 @@ jobs:
           device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9]+( Pro)?' )
           echo "Simulator: $device"
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
-      - name: Install XcodeGen, SwiftLint, SwiftFormat
-        run: brew install xcodegen swiftlint swiftformat
+      # Linters pinned to the versions in docs/ios.md, so CI and local runs apply the same rules.
+      - name: Install XcodeGen, SwiftLint 0.55.1, SwiftFormat 0.54.3
+        run: |
+          brew install xcodegen
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/swiftformat.zip" \
+            https://github.com/nicklockwood/SwiftFormat/releases/download/0.54.3/swiftformat.zip
+          unzip -o -q "$RUNNER_TEMP/swiftformat.zip" -d "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            https://github.com/realm/SwiftLint/releases/download/0.55.1/portable_swiftlint.zip
+          unzip -o -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/bin"
+          chmod +x "$RUNNER_TEMP/bin/swiftformat" "$RUNNER_TEMP/bin/swiftlint"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/swiftformat" --version
+          "$RUNNER_TEMP/bin/swiftlint" version
       - name: Lint, unit and UI tests
         run: make check SIMULATOR="$SIMULATOR" OS=latest

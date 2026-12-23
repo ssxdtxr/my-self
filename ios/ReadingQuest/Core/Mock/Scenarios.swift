@@ -1,6 +1,6 @@
 import Foundation
 
-/// Seed shelves of the mock server (`src/shared/api/mock/scenarios.ts`). Pick one with `-scenario`.
+/// Seed shelves of the mock server. Pick one with `-scenario`.
 /// Each scenario exists to show a state from the canvas boards.
 enum Scenario: String, CaseIterable, Sendable {
     case demo, empty, newbie

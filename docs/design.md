@@ -3,7 +3,9 @@
 - Canvas with every screen and state: https://claude.ai/artifact/NNpayNEypJMjnNiUw8pZHH
   (rows: main screens · secondary screens · loading · empty states · load/save errors; board "Main" is clickable).
 - Earlier working prototype (logic, motion ideas): `prototypes/reading-quest` in the book-club repository.
-- Icons: `src/shared/ui/quest-icons` (README: metaphors and states); gallery at `/icons.html`.
-- Tokens: `src/app/styles/global.css` (`--color-*`, `--font-display`, `glass` utility).
-- Visual language: white background with soft violet/coral/mint blurred orbs, frosted glass cards,
-  Unbounded for headings, Inter for text, clay icons; motion is rich but always respects reduced motion.
+- Tokens: `ios/ReadingQuest/DesignSystem` — `Palette` (colours), `Typography` (Unbounded for headings, Inter for
+  text, Dynamic Type), `glass` modifier, `OrbBackground`.
+- Icons: clay icons as static SVG in `ios/ReadingQuest/Resources/Assets.xcassets/Icons`, `<name>-sm` and
+  `<name>-lg` (from 32 pt); use `QuestIconView`, never draw new ones inline.
+- Visual language: white background with soft violet/coral/mint blurred orbs, frosted glass cards, clay icons;
+  motion is rich but always respects Reduce Motion.

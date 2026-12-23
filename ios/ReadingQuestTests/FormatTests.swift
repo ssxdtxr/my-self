@@ -1,7 +1,6 @@
 @testable import ReadingQuest
 import XCTest
 
-/// Same cases as `src/shared/lib/format/format.test.ts`.
 final class FormatTests: XCTestCase {
     private let books = PluralForms("книга", "книги", "книг")
 

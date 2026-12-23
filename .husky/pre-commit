@@ -1,2 +1,0 @@
-# Fast checks on staged files only; the full `npm run check` runs in CI and before push.
-npx lint-staged

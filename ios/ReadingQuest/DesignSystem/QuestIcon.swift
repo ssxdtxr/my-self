@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Clay icons exported from `src/shared/ui/quest-icons` (`make icons`). Each has a small set (details hidden)
-/// and a large one used from 32 pt, like `is-sm` / `is-lg` on the web.
+/// Clay icons in `Assets.xcassets/Icons` (static SVG). Each has a small set with fine details left out
+/// and a large one used from 32 pt.
 enum QuestIcon: String, CaseIterable {
     case quest, shelf, authors, awards, plus, close, search, trash, check, flame, xp, level
     case newAuthor = "new-author"
@@ -26,7 +26,7 @@ enum QuestIcon: String, CaseIterable {
     }
 }
 
-/// A decorative icon. `muted` "cools" the clay to grey, as an inactive tab on the web.
+/// A decorative icon. `muted` "cools" the clay to grey, as for an inactive tab.
 struct QuestIconView: View {
     let icon: QuestIcon
     var size: CGFloat = 22

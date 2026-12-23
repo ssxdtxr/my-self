@@ -11,7 +11,7 @@ struct PluralForms {
     }
 }
 
-/// Russian number and date formatting, the same as `src/shared/lib/format` on the web.
+/// Russian number and date formatting.
 enum Format {
     private static let nbsp = "\u{00A0}"
 

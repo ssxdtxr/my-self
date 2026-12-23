@@ -1,6 +1,6 @@
 import Foundation
 
-/// An in-app fake of the backend (port of `src/shared/api/mock/server.ts`): the same contract as the real API,
+/// An in-app fake of the backend: the same contract as the real API (docs/api.md),
 /// with delays, failures and seed data controlled by `MockConfig`.
 actor MockQuestServer: QuestAPI {
     private let config: MockConfig

@@ -1,8 +1,7 @@
 import Foundation
 
-/// Game rules: XP, levels, quests, streaks, rarity, achievements (docs/game-rules.md). A port of
-/// `src/shared/api/mock/engine/rules.ts`; they belong to the server, the UI only shows what the API returns.
-/// Parity with the web is checked against fixtures exported from the web mock.
+/// Game rules: XP, levels, quests, streaks, rarity, achievements (docs/game-rules.md). They belong to the server;
+/// the UI only shows what the API returns. `MockSummaryParityTests` pins their results to reference summaries.
 enum Rules {
     static let xpPerLevel = 400
     static let newAuthorBonus = 40

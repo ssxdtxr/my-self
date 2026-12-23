@@ -1,6 +1,6 @@
 import Foundation
 
-/// Local calendar dates as YYYY-MM-DD strings, the way the contract and the web mock keep them.
+/// Local calendar dates as YYYY-MM-DD strings, the way the API contract keeps them.
 /// Weeks start on Monday.
 enum LocalDate {
     private static var calendar: Calendar {

@@ -4,7 +4,7 @@ protocol QuestAPI: Sendable {
     func getSummary() async throws -> Summary
 }
 
-/// Names of the API operations, as in `src/shared/api/types.ts`; `-fail` lists them.
+/// Names of the API operations (docs/api.md); `-fail` lists them.
 enum APIOperation: String, CaseIterable, Sendable {
     case getSummary, listBooks, previewBook, addBook, deleteBook, listAuthors, listAchievements
 }

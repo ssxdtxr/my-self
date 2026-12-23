@@ -4,7 +4,7 @@ OS ?= 17.5
 DESTINATION = platform=iOS Simulator,name=$(SIMULATOR),OS=$(OS)
 DERIVED = build/DerivedData
 
-.PHONY: generate simulator lint format build test check icons fixtures run screenshots clean
+.PHONY: generate simulator lint format build test check run screenshots clean
 
 generate:
 	xcodegen generate --quiet
@@ -40,14 +40,6 @@ screenshots: generate simulator
 	  -scheme ReadingQuest -destination '$(DESTINATION)' -derivedDataPath $(DERIVED) -quiet \
 	  -only-testing:ReadingQuestUITests
 	@ls build/screenshots
-
-# Перегенерировать иконки из src/shared/ui/quest-icons (нужен npm install в корне репозитория).
-icons:
-	cd .. && node ios/scripts/export-icons.mjs
-
-# Перегенерировать эталонные сводки веб-мока для тестов паритета правил.
-fixtures:
-	cd .. && node ios/scripts/export-mock-fixtures.mjs
 
 # Собрать, установить и запустить в симуляторе; аргументы мока: make run ARGS="-scenario empty"
 run: build

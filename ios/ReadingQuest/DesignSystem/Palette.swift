@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Design tokens from the canvas boards (`src/app/styles/global.css`).
+/// Design tokens from the canvas boards (`docs/design.md`).
 extension Color {
     static let ink = Color(hex: 0x1B1433)
     static let muted = Color(hex: 0x625C78)

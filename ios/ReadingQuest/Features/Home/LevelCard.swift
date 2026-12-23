@@ -90,7 +90,7 @@ struct LevelCard: View {
     }
 }
 
-/// The level shield with its number, as `IconLevel value={n}` on the web.
+/// The level shield with its number drawn on top.
 struct LevelBadge: View {
     let level: Int
     var size: CGFloat = 58

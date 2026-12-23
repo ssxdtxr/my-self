@@ -8,10 +8,10 @@
    behaviour the user can check, with acceptance criteria and blockers. Typical order for a screen:
    contract/mock → happy path → empty → error/retry → loading → motion polish.
 4. **Implement test-first** (skill `implement-ticket`): RED — a test through the public interface fails for the
-   intended reason; GREEN — the minimum to pass; REFACTOR with tests green. UI tests use `renderWithApi()`.
-5. **Verify** (skill `verify-ui`): `npm run check`; open the screen in the browser in every state
-   (`?scenario=…&fail=…&latency=…`); compare with the canvas board. iOS (`ios/`, `docs/ios.md`): `make check`,
-   then `make screenshots` and compare every state's screenshot with the board.
+   intended reason; GREEN — the minimum to pass; REFACTOR with tests green. Texts and VoiceOver phrases are tested
+   on the screen's `…Content`; behaviour on screen with XCUITest launched with mock arguments.
+5. **Verify** (skill `verify-ui`): `make check`; `make screenshots` and compare every state's screenshot with its
+   board, at the default and an accessibility text size.
 6. **Review** in a fresh context (subagent `code-reviewer`): project rules and conformance to the ticket.
 7. **Hand over:** what changed, checks run and their result, what was not verified, next step.
    Commit only when the user asks.

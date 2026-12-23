@@ -1,6 +1,5 @@
-/// The API contract, mirroring `src/shared/api/contracts.ts` (the source of truth, see docs/api.md).
-/// Field names and JSON shapes are the same, so a real backend can serve both apps.
-
+/// Genres of the API contract (`docs/api.md`). Field names and JSON shapes of every model in this file are what
+/// a backend sends.
 enum Genre: String, Codable, Sendable, CaseIterable {
     case fiction = "Фантастика"
     case classics = "Классика"

@@ -6,7 +6,7 @@ enum MockFailure: String, Sendable, CaseIterable {
 
 /// How the mock server behaves, read from launch arguments (Xcode scheme, `simctl launch`, UI tests):
 /// `-scenario empty -latency 0 -fail addBook,getSummary -failWith network -persist 0 -now 2026-12-16`.
-/// `-fail all` breaks every call. Unknown values fall back to the defaults, like `?…` on the web.
+/// `-fail all` breaks every call. Unknown values fall back to the defaults.
 struct MockConfig: Equatable, Sendable {
     var scenario: Scenario = .demo
     /// Delay of every call, ms.

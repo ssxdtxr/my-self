@@ -5,8 +5,8 @@ description: Write a spec for a screen or feature of «Книжный квест
 
 # Write a spec
 
-1. Read `docs/design.md` and find the canvas boards for the feature; read `docs/api.md`, `docs/game-rules.md`
-   and existing specs in `.scratch/specs/` (do not duplicate).
+1. Read `docs/design.md` and find the canvas boards for the feature; read `docs/api.md`, `docs/game-rules.md`,
+   `docs/ios.md` and existing specs in `.scratch/specs/` (do not duplicate).
 2. Clarify with the user one question at a time, each with your recommended answer. Stop when behaviour,
    acceptance criteria and scope are clear. Record decisions, not the conversation.
 3. Write `.scratch/specs/NNN-<slug>.md` (next free number):
@@ -27,9 +27,11 @@ Boards: <canvas board names>
 
 ## Data
 
-QuestApi operations used; missing data → Open questions (never invent endpoints).
+QuestAPI operations used; missing data → Open questions (never invent endpoints).
 
 ## Motion and accessibility
+
+VoiceOver phrases, Dynamic Type, Reduce Motion.
 
 ## Out of scope
 

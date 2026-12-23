@@ -1,7 +1,7 @@
 @testable import ReadingQuest
 import XCTest
 
-/// Wednesday 16 December 2026, like `TEST_NOW` on the web.
+/// Wednesday 16 December 2026: the day the reference summaries were taken on.
 let testNow = localDate(2026, 12, 16)
 
 func localDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
@@ -19,7 +19,7 @@ func testServer(
     return MockQuestServer(config: config, now: { now }, storage: nil)
 }
 
-/// A summary exported from the web mock by `scripts/export-mock-fixtures.mjs`.
+/// A reference summary from `Fixtures/` (see docs/ios.md, «Reference summaries»).
 func fixtureSummary(_ name: String) throws -> Summary {
     let bundle = Bundle(for: FixtureToken.self)
     let url = try XCTUnwrap(

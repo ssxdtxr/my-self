@@ -3,7 +3,7 @@ import XCTest
 
 final class HomeModelTests: XCTestCase {
     @MainActor
-    func testLoadsTheSummary() async throws {
+    func testLoadsTheSummary() async {
         let model = HomeModel(api: testServer(), now: { testNow })
         XCTAssertEqual(model.state, .loading)
         await model.load()

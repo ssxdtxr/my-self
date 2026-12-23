@@ -1,7 +1,8 @@
 @testable import ReadingQuest
 import XCTest
 
-/// The Swift port of the game rules returns exactly what the web mock returns for the same shelf and day.
+/// The mock server returns exactly the reference summaries (taken from the original rules implementation) for the
+/// same shelf and day. A change to the rules must update the fixtures on purpose.
 final class MockSummaryParityTests: XCTestCase {
     func testEveryScenarioMatchesTheWebMockOn16December() async throws {
         for scenario in Scenario.allCases {
