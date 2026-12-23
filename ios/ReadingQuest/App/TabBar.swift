@@ -3,6 +3,8 @@ import SwiftUI
 /// Bottom navigation from the board: an icon-only glass capsule and a separate white glass "add" button.
 struct TabBar: View {
     @Binding var selection: AppTab
+    /// The active tab was tapped again.
+    var onReselect: (AppTab) -> Void = { _ in }
     var onAdd: () -> Void
 
     var body: some View {
@@ -34,7 +36,7 @@ struct TabBar: View {
     private func tabButton(_ tab: AppTab) -> some View {
         let isSelected = selection == tab
         return Button {
-            selection = tab
+            if isSelected { onReselect(tab) } else { selection = tab }
         } label: {
             QuestIconView(icon: tab.icon, size: 26, muted: !isSelected)
                 .frame(maxWidth: .infinity, minHeight: 52)

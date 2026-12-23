@@ -37,6 +37,7 @@ function staticSvg(markup, detail) {
   const { document } = new JSDOM(`<body>${markup}</body>`, { contentType: 'text/html' }).window;
   const svg = document.querySelector('svg');
   if (detail === 'sm') svg.querySelectorAll('.i-detail').forEach((node) => node.remove());
+  svg.querySelectorAll('text').forEach((node) => node.textContent?.trim() || node.remove());
   for (const node of [svg, ...svg.querySelectorAll('*')]) {
     for (const attribute of ['class', 'style', 'aria-hidden', 'overflow']) node.removeAttribute(attribute);
   }
@@ -53,14 +54,21 @@ writeFileSync(join(out, 'Contents.json'), JSON.stringify({ info: { author: 'xcod
 const names = Object.keys(icons)
   .filter((name) => /^(Icon|Medal)[A-Z]/.test(name) && typeof icons[name] === 'function')
   .sort();
-for (const exportName of names) {
+/** Extra variants: the level shield without its value (iOS draws the number) and the filled star. */
+const VARIANTS = [
+  { exportName: 'IconLevel', name: 'level-shield', props: { value: '' } },
+  { exportName: 'IconStar', name: 'star-filled', props: { filled: true } },
+];
+const sets = [...names.map((exportName) => ({ exportName, name: assetName(exportName), props: {} })), ...VARIANTS];
+
+for (const { exportName, name: base, props } of sets) {
   for (const detail of ['sm', 'lg']) {
-    const name = `${assetName(exportName)}-${detail}`;
+    const name = `${base}-${detail}`;
     const dir = join(out, `${name}.imageset`);
     mkdirSync(dir);
     writeFileSync(
       join(dir, `${name}.svg`),
-      staticSvg(renderToStaticMarkup(createElement(icons[exportName], { detail })), detail),
+      staticSvg(renderToStaticMarkup(createElement(icons[exportName], { ...props, detail })), detail),
     );
     writeFileSync(
       join(dir, 'Contents.json'),
@@ -76,4 +84,4 @@ for (const exportName of names) {
     );
   }
 }
-console.log(`Exported ${names.length} icons × 2 sizes to ${out}`);
+console.log(`Exported ${sets.length} icons × 2 sizes to ${out}`);

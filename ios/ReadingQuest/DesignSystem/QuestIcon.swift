@@ -6,6 +6,9 @@ enum QuestIcon: String, CaseIterable {
     case quest, shelf, authors, awards, plus, close, search, trash, check, flame, xp, level
     case newAuthor = "new-author"
     case star, pages, genre
+    /// The level shield without its number: `LevelBadge` draws the number on top.
+    case levelShield = "level-shield"
+    case starFilled = "star-filled"
     case medalFirstPage = "medal-first-page"
     case medalBookworm = "medal-bookworm"
     case medalCollector = "medal-collector"
