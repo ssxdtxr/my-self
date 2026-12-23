@@ -21,7 +21,8 @@ struct HomeView: View {
                             Task { await model?.loadExample() }
                         }
                     case .loading:
-                        HomeTitle(today: nil, level: nil)
+                        HomeTitle(today: Format.today(dependencies.now()), level: nil, loading: true)
+                        HomeSkeleton(accessibilityLabel: "Загружаем прогресс", showsHeader: false)
                     case .loadingExample:
                         HomeSkeleton(accessibilityLabel: "Загружаем пример полки", message: "Загружаем пример…")
                     case .failed:

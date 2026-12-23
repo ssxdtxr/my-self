@@ -136,4 +136,20 @@ final class HomeUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    @MainActor
+    func testSkeletonsWhileTheSummaryLoads() {
+        let app = launch(["-latency", "3000"])
+        let loading = element(app, label: "Загружаем прогресс")
+        XCTAssertTrue(loading.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Среда, 16 декабря"].exists, "the header is there from the start")
+        XCTAssertTrue(app.staticTexts["Книжный квест"].exists)
+        saveScreenshot("home-loading")
+
+        app.buttons["Полка"].tap()
+        XCTAssertTrue(app.staticTexts["Скоро здесь появится"].waitForExistence(timeout: 2), "the tab bar works")
+        app.buttons["Главная"].tap()
+        XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
+        XCTAssertFalse(loading.exists)
+    }
 }
