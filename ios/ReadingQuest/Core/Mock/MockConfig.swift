@@ -45,7 +45,7 @@ extension MockConfig {
     }
 
     /// `-name value` pairs; a flag at the end without a value is ignored.
-    private static func values(in arguments: [String]) -> [String: String] {
+    static func values(in arguments: [String]) -> [String: String] {
         var result: [String: String] = [:]
         for (index, argument) in arguments.enumerated() where argument.hasPrefix("-") && index + 1 < arguments.count {
             result[String(argument.dropFirst())] = arguments[index + 1]

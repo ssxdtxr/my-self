@@ -8,7 +8,18 @@ final class HomeUITests: XCTestCase {
     @MainActor
     private func launch(_ extra: [String] = [], scenario: String = "demo") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-scenario", scenario, "-now", "2026-12-16", "-latency", "0", "-persist", "0"] + extra
+        app.launchArguments = [
+            "-scenario",
+            scenario,
+            "-now",
+            "2026-12-16",
+            "-latency",
+            "0",
+            "-persist",
+            "0",
+            "-firstLaunch",
+            "0",
+        ] + extra
         app.launch()
         return app
     }

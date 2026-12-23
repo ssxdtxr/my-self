@@ -6,20 +6,31 @@ struct AppDependencies: Sendable {
     var api: any QuestAPI
     /// "Today" for dates on screen: `-now` when given, otherwise the real date.
     var now: @Sendable () -> Date
+    /// Whether the welcome (and splash) were shown on this device.
+    var firstLaunch: FirstLaunchStore
 
-    static func launch(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppDependencies {
+    static func launch(
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        firstLaunchSuite: String? = nil
+    ) -> AppDependencies {
         let config = MockConfig(arguments: arguments)
         let fixed = config.now
         let now: @Sendable () -> Date = { fixed ?? Date() }
+        let firstLaunch = FirstLaunchStore(suiteName: firstLaunchSuite)
+        firstLaunch.apply(argument: MockConfig.values(in: arguments)["firstLaunch"])
         return AppDependencies(
             api: MockQuestServer(config: config, now: now, storage: FileMockStorage.applicationSupport),
-            now: now
+            now: now,
+            firstLaunch: firstLaunch
         )
     }
 }
 
 private struct AppDependenciesKey: EnvironmentKey {
-    static let defaultValue = AppDependencies.launch(arguments: ["-persist", "0", "-latency", "0"])
+    static let defaultValue = AppDependencies.launch(
+        arguments: ["-persist", "0", "-latency", "0"],
+        firstLaunchSuite: "ReadingQuest.preview"
+    )
 }
 
 extension EnvironmentValues {

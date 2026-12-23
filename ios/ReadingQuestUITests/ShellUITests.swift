@@ -8,6 +8,7 @@ final class ShellUITests: XCTestCase {
     @MainActor
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = ["-firstLaunch", "0"]
         app.launch()
         return app
     }

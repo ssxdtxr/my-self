@@ -6,7 +6,7 @@ struct ReadingQuestApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppShell()
+            RootView()
                 .environment(\.dependencies, dependencies)
                 .preferredColorScheme(.light)
                 .foregroundStyle(Color.ink)
