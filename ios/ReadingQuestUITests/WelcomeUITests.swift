@@ -94,4 +94,34 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(element(app, label: "Загружаем пример полки").waitForExistence(timeout: 3))
         XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
     }
+
+    @MainActor
+    func testFailedExampleShowsAnAlertAndCancelKeepsTheEmptyHome() {
+        let app = launch(["-firstLaunch", "1", "-fail", "loadExample", "-failWith", "network"])
+        let button = app.buttons["Посмотреть на примере"]
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        button.tap()
+        let alert = app.alerts["Не удалось загрузить пример"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["Нет соединения с сервером"].exists)
+        saveScreenshot("example-error")
+        alert.buttons["Отмена"].tap()
+        XCTAssertTrue(app.staticTexts["Начни свой квест"].waitForExistence(timeout: 3))
+
+        app.terminate()
+        let again = launch([])
+        XCTAssertTrue(again.buttons["Главная"].waitForExistence(timeout: 5), "the welcome counts as done")
+    }
+
+    @MainActor
+    func testRetryAfterAFailedExample() {
+        let app = launch(["-firstLaunch", "0", "-fail", "loadExample", "-failTimes", "1"])
+        let button = app.buttons["Пример"]
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        button.tap()
+        let alert = app.alerts["Не удалось загрузить пример"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Повторить"].tap()
+        XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
+    }
 }

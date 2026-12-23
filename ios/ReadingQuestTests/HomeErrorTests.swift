@@ -100,3 +100,20 @@ final class MockPartialFailureTests: XCTestCase {
         }
     }
 }
+
+final class HomeExampleErrorTests: XCTestCase {
+    @MainActor
+    func testRetryAfterAFailedExampleLoadsIt() async throws {
+        let demo = try fixtureSummary("demo")
+        let empty = try fixtureSummary("empty")
+        let api = ScriptedAPI(summaries: [.success(empty)], examples: [.failure(networkError), .success(demo)])
+        let model = HomeModel(api: api, now: { testNow })
+        await model.load()
+        await model.loadExample()
+        XCTAssertEqual(model.exampleError, networkError)
+        XCTAssertEqual(ExampleErrorContent.title, "Не удалось загрузить пример")
+        await model.loadExample()
+        XCTAssertNil(model.exampleError)
+        XCTAssertEqual(model.content?.stats.first?.value, "9")
+    }
+}

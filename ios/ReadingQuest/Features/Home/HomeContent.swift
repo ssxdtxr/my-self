@@ -82,6 +82,11 @@ struct HomeContent: Equatable {
     var questsDone: Notice?
 }
 
+/// The alert when the example did not load.
+enum ExampleErrorContent {
+    static let title = "Не удалось загрузить пример"
+}
+
 /// The full-screen load error: texts by error code.
 struct HomeErrorContent: Equatable {
     var title = "Не удалось загрузить прогресс"

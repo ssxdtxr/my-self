@@ -55,6 +55,19 @@ struct HomeView: View {
                 withAnimation(.snappy) { proxy.scrollTo(HomeView.top, anchor: .top) }
             }
         }
+        .alert(
+            ExampleErrorContent.title,
+            isPresented: Binding(
+                get: { model?.exampleError != nil },
+                set: { shown in if !shown { model?.dismissExampleError() } }
+            ),
+            presenting: model?.exampleError
+        ) { _ in
+            Button("Повторить") { Task { await model?.loadExample() } }
+            Button("Отмена", role: .cancel) { model?.dismissExampleError() }
+        } message: { error in
+            Text(error.message)
+        }
         .task {
             let model = model ?? HomeModel(api: dependencies.api, now: dependencies.now)
             self.model = model
