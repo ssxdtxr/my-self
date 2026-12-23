@@ -25,26 +25,37 @@ actor MockQuestServer: QuestAPI {
     }
 
     func getSummary() async throws -> Summary {
-        try await call(.getSummary) {
+        try await call(.getSummary) { summary() }
+    }
+
+    func loadExample() async throws -> Summary {
+        try await call(.loadExample) {
             let today = now()
-            let progress = Rules.progress(of: books.map(\.shelfBook), now: today)
-            return Summary(
-                xp: progress.xp,
-                level: progress.level,
-                levelTitle: progress.levelTitle,
-                xpIntoLevel: progress.xpIntoLevel,
-                xpPerLevel: Rules.xpPerLevel,
-                bookCount: progress.bookCount,
-                authorCount: progress.authorCount,
-                pages: progress.pages,
-                genreCount: progress.genreCount,
-                weekStreak: progress.weekStreak,
-                recentWeeks: progress.recentWeeks,
-                quests: progress.quests,
-                recentBooks: Array(Self.newestFirst(books).prefix(3)),
-                questsResetAt: LocalDate.nextWeekStart(LocalDate.string(from: today))
-            )
+            books = Self.withXP(Scenario.demo.seedBooks(now: today, idPrefix: "example"), now: today)
+            Self.write(books, to: storage, scenario: config.scenario)
+            return summary()
         }
+    }
+
+    private func summary() -> Summary {
+        let today = now()
+        let progress = Rules.progress(of: books.map(\.shelfBook), now: today)
+        return Summary(
+            xp: progress.xp,
+            level: progress.level,
+            levelTitle: progress.levelTitle,
+            xpIntoLevel: progress.xpIntoLevel,
+            xpPerLevel: Rules.xpPerLevel,
+            bookCount: progress.bookCount,
+            authorCount: progress.authorCount,
+            pages: progress.pages,
+            genreCount: progress.genreCount,
+            weekStreak: progress.weekStreak,
+            recentWeeks: progress.recentWeeks,
+            quests: progress.quests,
+            recentBooks: Array(Self.newestFirst(books).prefix(3)),
+            questsResetAt: LocalDate.nextWeekStart(LocalDate.string(from: today))
+        )
     }
 
     // MARK: - Plumbing

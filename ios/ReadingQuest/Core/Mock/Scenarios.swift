@@ -20,10 +20,11 @@ enum Scenario: String, CaseIterable, Sendable {
     }
 
     /// Seed books without XP: the server works it out as if they were added in reading order.
-    func seedBooks(now: Date) -> [Rules.ShelfBook] {
+    /// `idPrefix`: ids are "<prefix>-N", the scenario's name by default.
+    func seedBooks(now: Date, idPrefix: String? = nil) -> [Rules.ShelfBook] {
         rows.enumerated().map { index, row in
             Rules.ShelfBook(
-                id: "\(rawValue)-\(index + 1)", title: row.title, author: row.author, pages: row.pages,
+                id: "\(idPrefix ?? rawValue)-\(index + 1)", title: row.title, author: row.author, pages: row.pages,
                 genre: row.genre, rating: row.rating,
                 finishedAt: LocalDate.string(from: LocalDate.addingDays(-row.daysAgo, to: now))
             )

@@ -7,6 +7,7 @@ Dates are local `YYYY-MM-DD` strings, ids are strings, field names are as below.
 | Operation          | HTTP (proposed)           | Returns                                                                                                     | In Swift |
 | ------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------- | -------- |
 | `getSummary`       | `GET /api/summary`        | `Summary` — level, XP, counters, streak, last 8 weeks, this week's quests, 3 newest books, quest reset date | yes      |
+| `loadExample`      | `POST /api/example`       | `Summary` — after replacing all the reader's books with the example shelf (9 books)                         | yes      |
 | `listBooks(query)` | `GET /api/books?query=`   | `BookList` — newest first, `total` ignores the query                                                        | 011      |
 | `previewBook`      | `POST /api/books/preview` | `BookPreview` — XP the book would give, new author or not                                                   | 011      |
 | `addBook`          | `POST /api/books`         | `AddBookResult` — saved book and its `Reward`                                                               | 011      |
@@ -16,6 +17,9 @@ Dates are local `YYYY-MM-DD` strings, ids are strings, field names are as below.
 
 Every `Book` carries `xp`: what it brought when it was added (the book, a new author, quests it completed). The
 server stores it; a client never computes it. `NewBook` has neither `id` nor `xp`.
+
+`loadExample` backs «Посмотреть на примере»: the example books are ordinary saved books (ids `example-N`,
+XP worked out as if added in reading order); the reader removes them by deleting.
 
 Errors throw `APIError { code, message }`; `code` is one of `network`, `unavailable`, `validation`, `not_found`,
 `server`. `message` is Russian and may be shown to the user.
