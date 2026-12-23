@@ -5,23 +5,28 @@ struct RootView: View {
     @Environment(\.dependencies) private var dependencies
     @State private var screen: LaunchScreen?
     @State private var addingBook = false
+    @State private var startWithExample = false
 
     var body: some View {
         ZStack {
             switch screen ?? dependencies.firstLaunch.initialScreen {
             case .welcome:
-                WelcomeView(onAddFirstBook: addFirstBook)
-                    .transition(.opacity)
+                WelcomeView(
+                    onAddFirstBook: { finishWelcome(addingBook: true) },
+                    onSeeExample: { finishWelcome(example: true) }
+                )
+                .transition(.opacity)
             case .app:
-                AppShell(addingBook: addingBook)
+                AppShell(addingBook: addingBook, startWithExample: startWithExample)
                     .transition(.opacity)
             }
         }
     }
 
-    private func addFirstBook() {
+    private func finishWelcome(addingBook: Bool = false, example: Bool = false) {
         dependencies.firstLaunch.welcomeDone = true
-        addingBook = true
+        self.addingBook = addingBook
+        startWithExample = example
         withAnimation(.easeInOut(duration: 0.35)) { screen = .app }
     }
 }

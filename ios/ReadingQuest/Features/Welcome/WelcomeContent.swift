@@ -16,4 +16,5 @@ enum WelcomeContent {
         Step(icon: .flame, title: "Держи серию", text: "Книга каждую неделю, квесты и достижения."),
     ]
     static let addFirstBook = "Добавить первую книгу"
+    static let seeExample = "Посмотреть на примере"
 }

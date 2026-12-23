@@ -63,5 +63,6 @@ final class FirstLaunchTests: XCTestCase {
             ]
         )
         XCTAssertEqual(WelcomeContent.addFirstBook, "Добавить первую книгу")
+        XCTAssertEqual(WelcomeContent.seeExample, "Посмотреть на примере")
     }
 }

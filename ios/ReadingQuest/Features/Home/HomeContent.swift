@@ -64,6 +64,7 @@ struct HomeContent: Equatable {
         var title: String
         var message: String
         var action: String?
+        var secondaryAction: String?
         var hint: String?
     }
 
@@ -101,6 +102,7 @@ extension HomeContent {
         message: "Добавь прочитанную книгу — получишь опыт, карточку автора и первое достижение. "
             + "Чем больше книг и авторов, тем выше уровень.",
         action: "Добавить книгу",
+        secondaryAction: "Пример",
         hint: "Первая книга сразу даёт медаль «Первая страница» и карточку автора."
     )
 

@@ -12,6 +12,7 @@ final class HomeEmptyContentTests: XCTestCase {
             message: "Добавь прочитанную книгу — получишь опыт, карточку автора и первое достижение. "
                 + "Чем больше книг и авторов, тем выше уровень.",
             action: "Добавить книгу",
+            secondaryAction: "Пример",
             hint: "Первая книга сразу даёт медаль «Первая страница» и карточку автора."
         ))
         XCTAssertNil(content.streakLost, "a newcomer sees the start, not a lost streak")

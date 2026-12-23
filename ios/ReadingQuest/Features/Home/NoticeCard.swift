@@ -9,6 +9,7 @@ struct NoticeCard: View {
     var iconMuted = false
     var heading: AccessibilityHeadingLevel = .h2
     var onAction: () -> Void = {}
+    var onSecondaryAction: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -53,6 +54,15 @@ struct NoticeCard: View {
             .accessibilityHidden(true)
     }
 
+    @ViewBuilder private func buttons(_ action: String) -> some View {
+        Button(action, action: onAction)
+            .buttonStyle(InkButtonStyle())
+        if let secondary = notice.secondaryAction {
+            Button(secondary, action: onSecondaryAction)
+                .buttonStyle(GhostButtonStyle())
+        }
+    }
+
     @ViewBuilder private var texts: some View {
         Text(notice.title)
             .font(.display(compact ? 16 : 20, relativeTo: compact ? .headline : .title3))
@@ -63,9 +73,11 @@ struct NoticeCard: View {
             .foregroundStyle(Color.muted)
             .fixedSize(horizontal: false, vertical: true)
         if let action = notice.action {
-            Button(action, action: onAction)
-                .buttonStyle(InkButtonStyle())
-                .padding(.top, 2)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { buttons(action) }
+                VStack(spacing: 10) { buttons(action) }
+            }
+            .padding(.top, 2)
         }
         if let hint = notice.hint {
             Text(hint)

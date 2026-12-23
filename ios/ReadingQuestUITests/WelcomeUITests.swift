@@ -67,4 +67,31 @@ final class WelcomeUITests: XCTestCase {
         saveScreenshot("welcome-accessibility-xl-2")
         XCTAssertTrue(app.buttons["Добавить первую книгу"].isHittable)
     }
+
+    @MainActor
+    func testSeeTheExampleLoadsItsBooks() {
+        let app = launch(["-firstLaunch", "1", "-latency", "1500"])
+        let button = app.buttons["Посмотреть на примере"]
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        button.tap()
+        XCTAssertTrue(element(app, label: "Загружаем пример полки").waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Главная"].exists, "the tab bar is there while loading")
+        saveScreenshot("example-loading")
+        XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
+        XCTAssertTrue(element(app, label: "Уровень 5, Архивариус. 1\u{00A0}758 опыта. До уровня 6 осталось 242").exists)
+
+        app.terminate()
+        let again = launch([])
+        XCTAssertTrue(again.buttons["Главная"].waitForExistence(timeout: 8), "no welcome after the example")
+    }
+
+    @MainActor
+    func testExampleFromTheEmptyHome() {
+        let app = launch(["-firstLaunch", "0", "-latency", "800"])
+        let button = app.buttons["Пример"]
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        button.tap()
+        XCTAssertTrue(element(app, label: "Загружаем пример полки").waitForExistence(timeout: 3))
+        XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
+    }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 /// First launch: what the game is about and the first step (board «5 · Приветствие»).
 struct WelcomeView: View {
     var onAddFirstBook: () -> Void
+    var onSeeExample: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
 
@@ -46,11 +47,15 @@ struct WelcomeView: View {
             .padding(.bottom, 24)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button(WelcomeContent.addFirstBook, action: onAddFirstBook)
-                .buttonStyle(CTAButtonStyle())
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
+            VStack(spacing: 10) {
+                Button(WelcomeContent.addFirstBook, action: onAddFirstBook)
+                    .buttonStyle(CTAButtonStyle())
+                Button(WelcomeContent.seeExample, action: onSeeExample)
+                    .buttonStyle(GhostButtonStyle(fullWidth: true))
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { OrbBackground() }

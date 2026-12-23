@@ -5,10 +5,12 @@ struct AppShell: View {
     @State private var selection: AppTab = .home
     @State private var isAddingBook: Bool
     @State private var homeScrollToTop = 0
+    private let startWithExample: Bool
 
-    /// `addingBook`: open with the add-book sheet up (after «Добавить первую книгу» on the welcome).
-    init(addingBook: Bool = false) {
+    /// After the welcome: `addingBook` opens with the add-book sheet up, `startWithExample` loads the example.
+    init(addingBook: Bool = false, startWithExample: Bool = false) {
         _isAddingBook = State(initialValue: addingBook)
+        self.startWithExample = startWithExample
     }
 
     var body: some View {
@@ -30,7 +32,11 @@ struct AppShell: View {
     @ViewBuilder private var section: some View {
         switch selection {
         case .home:
-            HomeView(scrollToTop: homeScrollToTop) { isAddingBook = true }
+            HomeView(
+                scrollToTop: homeScrollToTop,
+                onAddBook: { isAddingBook = true },
+                startWithExample: startWithExample
+            )
         case .shelf, .authors, .awards:
             ComingSoonView(tab: selection) { selection = .home }
         }
