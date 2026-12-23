@@ -14,13 +14,13 @@ SideStore сам подписывает приложение бесплатны�
 
 ## Acceptance criteria
 
-- [ ] Given пуш в `main` и успешный iOS-CI when CI закончился then workflow `release.yml` собирает неподписанный
+- [x] Given пуш в `main` и успешный iOS-CI when CI закончился then workflow `release.yml` собирает неподписанный
       `ReadingQuest.ipa` (Release, `generic/platform=iOS`, без подписи) и публикует его в GitHub Release
       `build-<номер>` с пометкой prerelease.
-- [ ] Given упавший iOS-CI then релиз не создаётся.
+- [x] Given упавший iOS-CI then релиз не создаётся.
 - [x] Given новая сборка then её `CFBundleVersion` = номер запуска (растёт с каждой сборкой),
       `CFBundleShortVersionString` = `0.1.<номер>`, чтобы SideStore видел новую версию.
-- [ ] Given новая сборка then `sidestore/source.json` (формат источника AltStore/SideStore: имя, bundle id
+- [x] Given новая сборка then `sidestore/source.json` (формат источника AltStore/SideStore: имя, bundle id
       `app.readingquest.ios`, версия, дата, размер, ссылка на `.ipa`, иконка) обновлён и отдаётся по постоянному
       адресу (raw-ссылка на ветку `main` или Release `latest`), который не меняется между сборками.
 - [ ] Given пользователь добавил источник в SideStore then приложение видно с иконкой и названием «Книжный квест»;
@@ -59,5 +59,6 @@ SideStore сам подписывает приложение бесплатны�
 - Иконка: глиняная «полка» на фоне с орбами, отрисована SwiftUI `ImageRenderer` из `shelf-lg.svg`, без альфы.
   На экране «Домой» название обрезается до «Книжный…» — так iOS показывает длинные имена.
 - Проверено в симуляторе: иконка на «Домой»; установка сборки 2 поверх сборки 1 сохраняет `MockServer/demo.json`.
-- Не проверено до пуша: сам workflow на GitHub (создание релизов, `source.json`) и установка через SideStore на
-  телефоне — это первые два непроставленных критерия и критерий про источник.
+- После пуша 53e7ffa: iOS-CI прошёл, `release.yml` (run 51307902402) создал `build-1` (0.1.1, 2,3 МБ) и релиз
+  `sidestore`; `source.json`, `.ipa` и иконка скачиваются (200). Упавший CI релиз не запускает — условие в `if`.
+- Не проверено: установка и обновление через SideStore на телефоне — ждёт пользователя.

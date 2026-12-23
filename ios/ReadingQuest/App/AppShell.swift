@@ -25,7 +25,7 @@ struct AppShell: View {
     @ViewBuilder private var section: some View {
         switch selection {
         case .home:
-            HomeView(scrollToTop: homeScrollToTop)
+            HomeView(scrollToTop: homeScrollToTop) { isAddingBook = true }
         case .shelf, .authors, .awards:
             ComingSoonView(tab: selection) { selection = .home }
         }

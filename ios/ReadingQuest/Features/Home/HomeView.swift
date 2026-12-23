@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeView: View {
     /// Changes when the active «Главная» tab is tapped again: scroll back to the top.
     var scrollToTop = 0
+    /// Opens the add-book sheet (the empty states' buttons).
+    var onAddBook: () -> Void = {}
     @Environment(\.dependencies) private var dependencies
     @State private var model: HomeModel?
 
@@ -13,7 +15,7 @@ struct HomeView: View {
                 VStack(spacing: 16) {
                     switch model?.state ?? .loading {
                     case let .loaded(content):
-                        HomeSections(content: content)
+                        HomeSections(content: content, onAddBook: onAddBook)
                     case .loading:
                         HomeTitle(today: nil, level: nil)
                     case .failed:
@@ -41,13 +43,22 @@ struct HomeView: View {
 
 private struct HomeSections: View {
     let content: HomeContent
+    let onAddBook: () -> Void
 
     var body: some View {
         HomeTitle(today: content.today, level: content.level.number)
         LevelCard(level: content.level)
-        StatsRow(stats: content.stats)
-        StreakCard(streak: content.streak)
-        QuestList(quests: content.quests)
+        if let start = content.start {
+            NoticeCard(notice: start, icon: .quest, onAction: onAddBook)
+        } else {
+            StatsRow(stats: content.stats)
+            if let lost = content.streakLost {
+                NoticeCard(notice: lost, icon: .flame, compact: true, iconMuted: true, onAction: onAddBook)
+            } else {
+                StreakCard(streak: content.streak)
+            }
+        }
+        QuestList(quests: content.quests, done: content.questsDone)
         RecentBooks(books: content.recentBooks)
     }
 }

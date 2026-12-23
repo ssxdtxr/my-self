@@ -59,12 +59,26 @@ struct HomeContent: Equatable {
         var accessibilityLabel: String
     }
 
+    /// A card in place of missing data: what happened and what to do.
+    struct Notice: Equatable {
+        var title: String
+        var message: String
+        var action: String?
+        var hint: String?
+    }
+
     var today: String
     var level: Level
     var stats: [Stat]
     var streak: Streak
     var quests: [QuestRow]
     var recentBooks: [BookRow]
+    /// No books yet: shown in place of the counters and the streak.
+    var start: Notice?
+    /// Books, but no week streak: shown in place of the streak card.
+    var streakLost: Notice?
+    /// Every weekly quest is done: shown above the quests.
+    var questsDone: Notice?
 }
 
 extension HomeContent {
@@ -75,6 +89,39 @@ extension HomeContent {
         streak = Self.streak(summary)
         quests = summary.quests.map(Self.quest)
         recentBooks = summary.recentBooks.map(Self.book)
+        start = summary.bookCount == 0 ? Self.startNotice : nil
+        streakLost = summary.bookCount > 0 && summary.weekStreak == 0 ? Self.streakLostNotice : nil
+        questsDone = !summary.quests.isEmpty && summary.quests.allSatisfy(\.done)
+            ? Self.questsDoneNotice(resetAt: summary.questsResetAt, today: today)
+            : nil
+    }
+
+    private static let startNotice = Notice(
+        title: "Начни свой квест",
+        message: "Добавь прочитанную книгу — получишь опыт, карточку автора и первое достижение. "
+            + "Чем больше книг и авторов, тем выше уровень.",
+        action: "Добавить книгу",
+        hint: "Первая книга сразу даёт медаль «Первая страница» и карточку автора."
+    )
+
+    private static let streakLostNotice = Notice(
+        title: "Серия погасла",
+        message: "На этой неделе ещё нет книг. Одна книга до воскресенья — и огонь загорится снова.",
+        action: "Зажечь снова"
+    )
+
+    private static func questsDoneNotice(resetAt: String, today: Date) -> Notice {
+        // 0 or less: the summary was fetched before the reset and is shown on the reset day itself.
+        let days = LocalDate.days(from: today, to: resetAt) ?? 0
+        let when = switch days {
+        case ...0: "сегодня"
+        case 1: "завтра"
+        default: "через \(days) \(Format.plural(days, PluralForms("день", "дня", "дней")))"
+        }
+        return Notice(
+            title: "Все квесты недели выполнены",
+            message: "Новые появятся \(when), в понедельник. А опыт за книги идёт как обычно."
+        )
     }
 
     private static func level(_ summary: Summary) -> Level {

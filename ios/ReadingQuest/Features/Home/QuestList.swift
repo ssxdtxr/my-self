@@ -3,10 +3,15 @@ import SwiftUI
 /// «Квесты недели»: icon, title, progress, reward and status of each quest.
 struct QuestList: View {
     let quests: [HomeContent.QuestRow]
+    /// Every quest is done: when the next ones come, as a sub-heading of the section.
+    var done: HomeContent.Notice?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("Квесты недели")
+            if let done {
+                NoticeCard(notice: done, icon: .check, compact: true, heading: .h3)
+            }
             ForEach(quests) { quest in
                 QuestRowView(quest: quest)
             }
@@ -68,5 +73,6 @@ struct SectionTitle: View {
             .padding(.horizontal, 4)
             .padding(.top, 8)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityHeading(.h2)
     }
 }

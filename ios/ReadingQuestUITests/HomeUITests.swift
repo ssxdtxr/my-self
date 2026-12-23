@@ -6,9 +6,9 @@ final class HomeUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(_ extra: [String] = []) -> XCUIApplication {
+    private func launch(_ extra: [String] = [], scenario: String = "demo") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-scenario", "demo", "-now", "2026-12-16", "-latency", "0", "-persist", "0"] + extra
+        app.launchArguments = ["-scenario", scenario, "-now", "2026-12-16", "-latency", "0", "-persist", "0"] + extra
         app.launch()
         return app
     }
@@ -66,5 +66,63 @@ final class HomeUITests: XCTestCase {
         saveScreenshot("home-demo-accessibility-xl")
         app.swipeUp()
         saveScreenshot("home-demo-accessibility-xl-2")
+    }
+
+    @MainActor
+    func testNewcomerSeesTheStartAndCanAddABook() {
+        let app = launch(scenario: "empty")
+        XCTAssertTrue(app.staticTexts["Начни свой квест"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, label: "Уровень 1, Новичок. 0 опыта. До уровня 2 осталось 400").exists)
+        XCTAssertTrue(app.staticTexts["Первая книга сразу даёт медаль «Первая страница» и карточку автора."].exists)
+        XCTAssertFalse(element(app, label: "0 книг").exists, "no counters for a newcomer")
+        XCTAssertFalse(app.staticTexts["Последние трофеи"].exists)
+        saveScreenshot("home-empty")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["Квесты недели"].exists)
+        saveScreenshot("home-empty-bottom")
+
+        app.swipeDown()
+        app.buttons["Добавить книгу"].tap()
+        XCTAssertTrue(app.staticTexts["Новая книга"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testLostStreakOffersToLightItAgain() {
+        let app = launch(scenario: "streak-lost")
+        XCTAssertTrue(app.staticTexts["Серия погасла"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[
+            "На этой неделе ещё нет книг. Одна книга до воскресенья — и огонь загорится снова."
+        ].exists)
+        XCTAssertFalse(element(app, label: "Эта неделя: нет книг").exists, "the week chain is replaced")
+        saveScreenshot("home-streak-lost")
+
+        app.buttons["Зажечь снова"].tap()
+        XCTAssertTrue(app.staticTexts["Новая книга"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testAllQuestsDoneSaysWhenNewOnesCome() {
+        let app = launch(scenario: "quests-done")
+        XCTAssertTrue(app.staticTexts["Книжный квест"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        let title = app.staticTexts["Все квесты недели выполнены"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts[
+            "Новые появятся через 5 дней, в понедельник. А опыт за книги идёт как обычно."
+        ].exists)
+        XCTAssertTrue(element(app, label: "Открой нового автора: готово, награда 80 опыта").exists)
+        saveScreenshot("home-quests-done")
+    }
+
+    @MainActor
+    func testEmptyStatesAtTheLargestText() {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        for scenario in ["empty", "streak-lost"] {
+            let app = launch(largest, scenario: scenario)
+            XCTAssertTrue(app.staticTexts["Книжный квест"].waitForExistence(timeout: 5))
+            app.swipeUp()
+            saveScreenshot("home-\(scenario)-accessibility-xl")
+            app.terminate()
+        }
     }
 }

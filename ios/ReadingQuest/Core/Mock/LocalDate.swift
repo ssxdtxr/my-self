@@ -25,6 +25,12 @@ enum LocalDate {
         return calendar.date(from: components)
     }
 
+    /// Calendar days from the day of `date` to the day `string` (negative if it has passed); nil if malformed.
+    static func days(from date: Date, to string: String) -> Int? {
+        guard let target = Self.date(from: string) else { return nil }
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: target).day
+    }
+
     static func addingDays(_ days: Int, to date: Date) -> Date {
         calendar.date(byAdding: .day, value: days, to: date) ?? date
     }
