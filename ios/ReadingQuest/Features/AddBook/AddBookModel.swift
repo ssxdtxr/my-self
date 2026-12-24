@@ -73,6 +73,13 @@ final class AddBookModel {
 
     var ratingValue: String { "\(rating) из 5" }
 
+    /// Something was entered: closing asks «Не сохранять книгу?» first (ticket 027).
+    var isChanged: Bool {
+        let blank = { (text: String) in text.trimmingCharacters(in: .whitespaces).isEmpty }
+        return !blank(title) || !blank(author) || !blank(pages) || genre != .fiction || rating != 4
+            || LocalDate.string(from: finishedAt) != LocalDate.string(from: latestDate)
+    }
+
     /// «Поставить на полку · +296 XP» once the preview came, «Ставим на полку…» while saving.
     var saveTitle: String {
         if isSaving { return "Ставим на полку…" }

@@ -7,16 +7,27 @@ struct AddBookSheet: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(\.dismiss) private var dismiss
     @State private var model: AddBookModel?
+    @State private var askingToDiscard = false
 
     var body: some View {
         Group {
             if let model {
                 // The stack only makes the keyboard toolbar («Готово» over the number pad) work in a sheet.
                 NavigationStack {
-                    AddBookForm(model: model, onClose: { dismiss() })
+                    AddBookForm(model: model, onClose: { close(model) })
                         .toolbar(.hidden, for: .navigationBar)
                 }
-                .interactiveDismissDisabled(model.isSaving)
+                // With something typed, a swipe down asks first instead of closing.
+                .interactiveDismissDisabled(model.isSaving || model.isChanged)
+                .background {
+                    DismissAttempts { if !model.isSaving { askingToDiscard = true } }
+                }
+                .confirmationDialog("Не сохранять книгу?", isPresented: $askingToDiscard, titleVisibility: .visible) {
+                    Button("Не сохранять", role: .destructive) { dismiss() }
+                    Button("Продолжить", role: .cancel) {}
+                } message: {
+                    Text("Всё, что ты ввёл, пропадёт.")
+                }
                 .onChange(of: model.state) {
                     if case let .saved(result) = model.state {
                         onSaved(result)
@@ -34,6 +45,10 @@ struct AddBookSheet: View {
         .onAppear {
             if model == nil { model = AddBookModel(api: dependencies.api, now: dependencies.now) }
         }
+    }
+
+    @MainActor private func close(_ model: AddBookModel) {
+        if model.isChanged { askingToDiscard = true } else { dismiss() }
     }
 }
 

@@ -213,4 +213,53 @@ final class AddBookUITests: XCTestCase {
         app.typeText(XCUIKeyboardKey.delete.rawValue)
         XCTAssertTrue(block.waitForNonExistence(timeout: 2), "the block goes once the field changes")
     }
+
+    @MainActor
+    private func typeTitle(_ app: XCUIApplication) {
+        let title = app.textFields["Название книги"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2))
+        title.tap()
+        title.typeText("Дюна")
+    }
+
+    @MainActor
+    func testClosingAFilledFormAsksFirst() {
+        let app = launch()
+        openForm(app)
+        typeTitle(app)
+        app.buttons["Закрыть"].tap()
+        let dialog = app.staticTexts["Не сохранять книгу?"]
+        XCTAssertTrue(dialog.waitForExistence(timeout: 2))
+        saveScreenshot("add-discard")
+        app.buttons["Продолжить"].tap()
+        XCTAssertTrue(dialog.waitForNonExistence(timeout: 2))
+        XCTAssertEqual(app.textFields["Название книги"].value as? String, "Дюна", "the form stays as it was")
+
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 2))
+        app.buttons["Не сохранять"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testSwipingAFilledFormDownAsksAndKeepsIt() {
+        let app = launch()
+        openForm(app)
+        typeTitle(app)
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(app.staticTexts["Не сохранять книгу?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Новый трофей"].exists, "the sheet did not go")
+        app.buttons["Не сохранять"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testAnEmptyFormClosesWithoutAQuestion() {
+        let app = launch()
+        openForm(app)
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Не сохранять книгу?"].exists)
+    }
 }

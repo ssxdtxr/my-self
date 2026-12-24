@@ -98,3 +98,37 @@ final class AddBookModelTests: XCTestCase {
         XCTAssertEqual(model.rating, 1, "stops at 1")
     }
 }
+
+final class AddBookDirtyTests: XCTestCase {
+    @MainActor
+    func testTheFormIsChangedOnceAnyFieldDiffersFromTheDefaults() {
+        let changes: [(String, (AddBookModel) -> Void)] = [
+            ("title", { $0.title = "Д" }),
+            ("author", { $0.author = "Ф" }),
+            ("pages", { $0.pages = "1" }),
+            ("genre", { $0.genre = .poetry }),
+            ("rating", { $0.rating = 5 }),
+            ("date", { $0.finishedAt = localDate(2026, 12, 1) }),
+        ]
+        for (name, change) in changes {
+            let model = AddBookModel(api: testServer(), now: { testNow }, sleep: { _ in })
+            XCTAssertFalse(model.isChanged, "defaults: \(name)")
+            change(model)
+            XCTAssertTrue(model.isChanged, name)
+        }
+    }
+
+    @MainActor
+    func testTypingSpacesOnlyIsNoChange() {
+        let model = AddBookModel(api: testServer(), now: { testNow }, sleep: { _ in })
+        model.title = "   "
+        XCTAssertFalse(model.isChanged)
+    }
+
+    @MainActor
+    func testTheSameDayLaterIsNoChange() {
+        let model = AddBookModel(api: testServer(), now: { testNow }, sleep: { _ in })
+        model.finishedAt = testNow.addingTimeInterval(3600)
+        XCTAssertFalse(model.isChanged, "the picker may move the time, not the day")
+    }
+}
