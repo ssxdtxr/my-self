@@ -13,8 +13,22 @@ final class FirstLaunchTests: XCTestCase {
         UserDefaults().removePersistentDomain(forName: suite)
     }
 
-    func testAFreshInstallOpensTheWelcome() {
-        XCTAssertEqual(FirstLaunchStore(suiteName: suite).initialScreen, .welcome)
+    func testAFreshInstallOpensTheSplashThenTheWelcome() {
+        let store = FirstLaunchStore(suiteName: suite)
+        XCTAssertEqual(store.initialScreen, .splash)
+        store.splashShown = true
+        XCTAssertEqual(FirstLaunchStore(suiteName: suite).initialScreen, .welcome, "no splash the second time")
+    }
+
+    func testSplashContent() {
+        XCTAssertEqual(SplashContent.title, "Книжный квест")
+        XCTAssertEqual(SplashContent.phrases, ["Сдуваем пыль с полок…", "Пересчитываем страницы…", "Полируем медали…"])
+        XCTAssertEqual(SplashContent.phrase(at: 0, reduceMotion: false), "Сдуваем пыль с полок…")
+        XCTAssertEqual(SplashContent.phrase(at: 1.0, reduceMotion: false), "Пересчитываем страницы…")
+        XCTAssertEqual(SplashContent.phrase(at: 1.9, reduceMotion: false), "Полируем медали…")
+        XCTAssertEqual(SplashContent.phrase(at: 1.9, reduceMotion: true), "Сдуваем пыль с полок…", "one phrase")
+        XCTAssertEqual(SplashContent.duration, 2.2, accuracy: 0.01)
+        XCTAssertEqual(SplashContent.accessibilityLabel, "Загрузка")
     }
 
     func testAfterTheWelcomeTheAppOpensStraightAway() {
@@ -27,13 +41,15 @@ final class FirstLaunchTests: XCTestCase {
         store.welcomeDone = true
         store.splashShown = true
         store.apply(argument: "1")
-        XCTAssertEqual(store.initialScreen, .welcome)
+        XCTAssertEqual(store.initialScreen, .splash)
         XCTAssertFalse(store.splashShown)
         store.apply(argument: "0")
         XCTAssertEqual(store.initialScreen, .app)
         XCTAssertTrue(store.splashShown)
+        store.apply(argument: "welcome")
+        XCTAssertEqual(store.initialScreen, .welcome, "the welcome without the splash")
         store.apply(argument: "yes")
-        XCTAssertEqual(store.initialScreen, .app, "unknown values change nothing")
+        XCTAssertEqual(store.initialScreen, .welcome, "unknown values change nothing")
     }
 
     func testLaunchReadsTheFirstLaunchArgument() {
@@ -41,7 +57,7 @@ final class FirstLaunchTests: XCTestCase {
             arguments: ["-persist", "0", "-latency", "0", "-firstLaunch", "1"],
             firstLaunchSuite: suite
         )
-        XCTAssertEqual(first.firstLaunch.initialScreen, .welcome)
+        XCTAssertEqual(first.firstLaunch.initialScreen, .splash)
         let again = AppDependencies.launch(
             arguments: ["-persist", "0", "-latency", "0", "-firstLaunch", "0"],
             firstLaunchSuite: suite

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The welcome on the first launch, then the app.
+/// The splash and the welcome on the first launch, then the app.
 struct RootView: View {
     @Environment(\.dependencies) private var dependencies
     @State private var screen: LaunchScreen?
@@ -10,6 +10,13 @@ struct RootView: View {
     var body: some View {
         ZStack {
             switch screen ?? dependencies.firstLaunch.initialScreen {
+            case .splash:
+                // The welcome mounts once the splash has closed, so its own entrance plays in view.
+                SplashView {
+                    dependencies.firstLaunch.splashShown = true
+                    screen = .welcome
+                }
+                .background { OrbBackground() }
             case .welcome:
                 WelcomeView(
                     onAddFirstBook: { finishWelcome(addingBook: true) },
