@@ -9,8 +9,16 @@ final class AddBookModel {
         case editing
         case saving
         case saved(AddBookResult)
-        /// Saving failed; what was typed stays (ticket 025 shows it).
+        /// Saving failed; what was typed stays.
         case failed(APIError)
+    }
+
+    /// The block over the button (board «22 · Книга не сохранилась»).
+    struct SaveError: Equatable {
+        var title: String
+        var message: String
+        /// `false` for a validation error: the reader fixes a field instead of retrying.
+        var canRetry: Bool
     }
 
     var title = "" { didSet { draftChanged() } }
@@ -68,8 +76,26 @@ final class AddBookModel {
     /// «Поставить на полку · +296 XP» once the preview came, «Ставим на полку…» while saving.
     var saveTitle: String {
         if isSaving { return "Ставим на полку…" }
+        if saveError?.canRetry == true { return "Повторить сохранение" }
         guard let preview else { return "Поставить на полку" }
         return "Поставить на полку · +\(preview.xp) XP"
+    }
+
+    var saveError: SaveError? {
+        guard case let .failed(error) = state else { return nil }
+        let title = "Книга не сохранилась"
+        switch error.code {
+        case .validation, .notFound:
+            return SaveError(title: title, message: error.message, canRetry: false)
+        case .network:
+            return SaveError(
+                title: title,
+                message: "Нет связи. Проверь интернет. Всё, что ты ввёл, на месте.",
+                canRetry: true
+            )
+        case .unavailable, .server:
+            return SaveError(title: title, message: "Сервер не ответил. Всё, что ты ввёл, на месте.", canRetry: true)
+        }
     }
 
     var newAuthorHint: String? {
@@ -82,6 +108,8 @@ final class AddBookModel {
 
     /// Asks for the preview `previewDelay` after the last change; an answer for an older draft is dropped.
     private func draftChanged() {
+        // A validation error is about a field: changing one clears it. A connection error waits for the retry.
+        if saveError?.canRetry == false { state = .editing }
         previewTask?.cancel()
         guard let draft else {
             preview = nil

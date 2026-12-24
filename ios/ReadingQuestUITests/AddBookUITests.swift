@@ -163,4 +163,54 @@ final class AddBookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(element(app, label: "10 книг").waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testANetworkErrorKeepsTheFormAndOffersARetry() {
+        let app = launch(["-fail", "addBook", "-failWith", "network"])
+        openForm(app)
+        fillDune(app)
+        XCTAssertTrue(app.buttons["Поставить на полку · +296 XP"].waitForExistence(timeout: 3))
+        app.buttons["Поставить на полку · +296 XP"].tap()
+        let block = element(
+            app,
+            label: "Книга не сохранилась, Нет связи. Проверь интернет. Всё, что ты ввёл, на месте."
+        )
+        XCTAssertTrue(block.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.textFields["Название книги"].value as? String, "Дюна")
+        XCTAssertTrue(app.buttons["Повторить сохранение"].exists)
+        saveScreenshot("add-save-failed")
+    }
+
+    @MainActor
+    func testRetryAfterAServerErrorSaves() {
+        let app = launch(["-fail", "addBook", "-failWith", "server", "-failTimes", "1"])
+        openForm(app)
+        fillDune(app)
+        XCTAssertTrue(app.buttons["Поставить на полку · +296 XP"].waitForExistence(timeout: 3))
+        app.buttons["Поставить на полку · +296 XP"].tap()
+        let block = element(app, label: "Книга не сохранилась, Сервер не ответил. Всё, что ты ввёл, на месте.")
+        XCTAssertTrue(block.waitForExistence(timeout: 3))
+        app.buttons["Повторить сохранение"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element(app, label: "10 книг").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAValidationErrorShowsTheServerText() {
+        let app = launch()
+        openForm(app)
+        let title = app.textFields["Название книги"]
+        title.tap()
+        title.typeText("Дюна\n")
+        app.typeText("Фрэнк Герберт\n")
+        app.typeText("20000")
+        app.buttons["Готово"].tap()
+        saveButton(app).tap()
+        let block = element(app, label: "Книга не сохранилась, Страниц: от 1 до 10 000")
+        XCTAssertTrue(block.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Повторить сохранение"].exists, "nothing to retry: fix the field")
+        app.textFields["Страниц"].tap()
+        app.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(block.waitForNonExistence(timeout: 2), "the block goes once the field changes")
+    }
 }

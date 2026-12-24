@@ -1,6 +1,6 @@
 # 025: Книга не сохранилась
 
-Status: ready
+Status: review
 Spec: ../specs/005-ios-add-book.md
 Blocked by: 023
 Board: «22 · Книга не сохранилась»
@@ -12,10 +12,20 @@ Board: «22 · Книга не сохранилась»
 
 ## Acceptance criteria
 
-- [ ] Given `-fail addBook -failWith network` then «Книга не сохранилась» и «Нет связи. Проверь интернет. Всё,
+- [x] Given `-fail addBook -failWith network` then «Книга не сохранилась» и «Нет связи. Проверь интернет. Всё,
       что ты ввёл, на месте.»; поля заполнены; кнопка «Повторить сохранение» (скриншот).
-- [ ] Given `unavailable` или `server` then «Сервер не ответил. Всё, что ты ввёл, на месте.»
-- [ ] Given `-failTimes 1` when «Повторить сохранение» then книга сохранена, шторка закрыта.
-- [ ] Given `validation` then текст сервера (например «Дата не может быть в будущем»); кнопка остаётся «Поставить на
+- [x] Given `unavailable` или `server` then «Сервер не ответил. Всё, что ты ввёл, на месте.»
+- [x] Given `-failTimes 1` when «Повторить сохранение» then книга сохранена, шторка закрыта.
+- [x] Given `validation` then текст сервера (например «Дата не может быть в будущем»); кнопка остаётся «Поставить на
       полку»; блок исчезает, как только поле изменили (unit).
-- [ ] Given VoiceOver then ошибка объявляется.
+- [x] Given VoiceOver then ошибка объявляется.
+
+## Implementation notes (24.12.2026)
+
+- `AddBookModel.saveError` из `.failed(APIError)`: тексты по коду из спеки; `validation` (и `not_found`) — текст
+  сервера и `canRetry == false`. Кнопка «Повторить сохранение» только при `canRetry`.
+- Ошибка проверки полей уходит при любом изменении поля (`draftChanged`); сетевая остаётся до повтора.
+- `SaveErrorBlock` по доске «22»: «!» в градиентном круге, бледно-красный фон; VoiceOver — один элемент
+  «Книга не сохранилась, <причина>» и `Announcement` при появлении.
+- Проверено: `make check` (139 тестов), UI-тесты `network`, `server` + `-failTimes 1` → повтор сохраняет,
+  `validation` (20 000 страниц) → текст сервера, блок уходит после правки; скриншот `add-save-failed`.

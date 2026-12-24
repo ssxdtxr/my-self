@@ -97,6 +97,10 @@ private struct AddBookForm: View {
                         .multilineTextAlignment(.center)
                         .transition(.opacity)
                 }
+                if let error = model.saveError {
+                    SaveErrorBlock(error: error)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
                 if typeSize.isAccessibilitySize {
                     // Large text: a pinned button would cover the fields, so it ends the form instead.
                     saveButton.padding(.top, 8)
@@ -114,6 +118,12 @@ private struct AddBookForm: View {
             }
         }
         .scrollBounceBehavior(.always)
+        .animation(.snappy, value: model.saveError)
+        .onChange(of: model.saveError) {
+            if let error = model.saveError {
+                AccessibilityNotification.Announcement("\(error.title). \(error.message)").post()
+            }
+        }
         .scrollDismissesKeyboard(.immediately)
         .background {
             LinearGradient(colors: [.white, Color(hex: 0xF6F3FF)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -193,6 +203,33 @@ private struct AddBookForm: View {
         } else {
             HStack(alignment: .bottom, spacing: 10) { first(); second() }
         }
+    }
+}
+
+/// «Книга не сохранилась» with the reason, over the button.
+private struct SaveErrorBlock: View {
+    let error: AddBookModel.SaveError
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("!")
+                .font(.display(16, relativeTo: .headline))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(LinearGradient(
+                    colors: [Color(hex: 0xFF8A6E), .danger], startPoint: .topLeading, endPoint: .bottomTrailing
+                )))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(error.title).font(.text(14, relativeTo: .subheadline, weight: .bold))
+                Text(error.message).font(.text(12, relativeTo: .footnote))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(Color(hex: 0x9C2346))
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.danger.opacity(0.08)))
+        .accessibilityElement(children: .combine)
     }
 }
 
