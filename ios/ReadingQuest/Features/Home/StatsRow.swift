@@ -12,7 +12,7 @@ struct StatsRow: View {
         layout {
             ForEach(stats) { stat in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(stat.value)
+                    CountingText(text: stat.value)
                         .font(.display(22, relativeTo: .title2))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)

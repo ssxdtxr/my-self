@@ -105,18 +105,19 @@ private struct HomeSections: View {
         if refreshError {
             RefreshFailedBanner(isRefreshing: isRefreshing, onRetry: onRetryRefresh)
         }
-        LevelCard(level: content.level)
+        LevelCard(level: content.level).cascade(0)
         if let start = content.start {
-            NoticeCard(notice: start, icon: .quest, onAction: onAddBook, onSecondaryAction: onExample)
+            NoticeCard(notice: start, icon: .quest, onAction: onAddBook, onSecondaryAction: onExample).cascade(1)
         } else {
-            StatsRow(stats: content.stats)
+            StatsRow(stats: content.stats).cascade(1)
             if let lost = content.streakLost {
                 NoticeCard(notice: lost, icon: .flame, compact: true, iconMuted: true, onAction: onAddBook)
+                    .cascade(2)
             } else {
-                StreakCard(streak: content.streak)
+                StreakCard(streak: content.streak).cascade(2)
             }
         }
-        QuestList(quests: content.quests, done: content.questsDone)
-        RecentBooks(books: content.recentBooks)
+        QuestList(quests: content.quests, done: content.questsDone).cascade(3)
+        RecentBooks(books: content.recentBooks).cascade(4)
     }
 }

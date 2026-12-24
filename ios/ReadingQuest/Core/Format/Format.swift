@@ -13,7 +13,7 @@ struct PluralForms {
 
 /// Russian number and date formatting.
 enum Format {
-    private static let nbsp = "\u{00A0}"
+    static let nbsp = "\u{00A0}"
 
     /// plural(5, PluralForms("книга", "книги", "книг")) → "книг"
     static func plural(_ count: Int, _ forms: PluralForms) -> String {

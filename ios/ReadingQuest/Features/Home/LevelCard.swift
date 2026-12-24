@@ -68,7 +68,7 @@ struct LevelCard: View {
 
     private func totalBlock(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text(level.totalXP)
+            CountingText(text: level.totalXP)
                 .font(.display(16, relativeTo: .headline))
                 .foregroundStyle(Color.amberInk)
                 .lineLimit(1)
@@ -118,13 +118,15 @@ struct LevelBadge: View {
 /// The XP bar cut into ten "pages" with a warm gradient fill.
 private struct XPBar: View {
     let fraction: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filled = false
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Color.ink.opacity(0.07)
                 LinearGradient(colors: [Color(hex: 0xFFC861), .pink], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: proxy.size.width * fraction)
+                    .frame(width: proxy.size.width * (filled || reduceMotion ? fraction : 0))
                     .shadow(color: Color(hex: 0xFF8C78, opacity: 0.45), radius: 5)
             }
             .mask {
@@ -137,5 +139,9 @@ private struct XPBar: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
         .frame(height: 16)
+        .onAppear {
+            guard !filled else { return }
+            withAnimation(.timingCurve(0.3, 0.8, 0.3, 1, duration: CountUp.duration).delay(0.15)) { filled = true }
+        }
     }
 }

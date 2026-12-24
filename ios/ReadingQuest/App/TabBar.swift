@@ -6,6 +6,7 @@ struct TabBar: View {
     /// The active tab was tapped again.
     var onReselect: (AppTab) -> Void = { _ in }
     var onAdd: () -> Void
+    @State private var addTaps = 0
 
     var body: some View {
         HStack(spacing: 10) {
@@ -18,7 +19,10 @@ struct TabBar: View {
             .frame(height: 66)
             .glass(Capsule())
 
-            Button(action: onAdd) {
+            Button {
+                addTaps += 1
+                onAdd()
+            } label: {
                 QuestIconView(icon: .plus, size: 30)
                     .frame(width: 66, height: 66)
                     .glass(Circle(), tint: .white.opacity(0.82))
@@ -26,11 +30,13 @@ struct TabBar: View {
                     .shadow(color: .violet.opacity(0.22), radius: 14, y: 12)
                     .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SpringPressStyle())
+            .sensoryFeedback(.impact(weight: .light), trigger: addTaps)
             .accessibilityLabel("Добавить прочитанную книгу")
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 
     private func tabButton(_ tab: AppTab) -> some View {
@@ -49,7 +55,7 @@ struct TabBar: View {
                 }
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SpringPressStyle())
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
