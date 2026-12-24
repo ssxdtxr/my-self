@@ -7,6 +7,9 @@ struct AppShell: View {
     @State private var homeScrollToTop = 0
     /// Bumped when a book was saved: the home loads the new summary.
     @State private var homeReload = 0
+    /// The reward card over the screen after a book was saved.
+    @State private var reward: RewardContent?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let startWithExample: Bool
 
     /// After the welcome: `addingBook` opens with the add-book sheet up, `startWithExample` loads the example.
@@ -23,8 +26,38 @@ struct AppShell: View {
                 TabBar(selection: $selection, onReselect: reselect) { isAddingBook = true }
             }
             .sheet(isPresented: $isAddingBook) {
-                AddBookSheet { _ in homeReload += 1 }
+                AddBookSheet { result in
+                    homeReload += 1
+                    showReward(RewardContent(result.reward))
+                }
             }
+            .overlay(alignment: .top) {
+                if let reward {
+                    RewardToast(content: reward) { hideReward() }
+                        .padding(.horizontal, 18)
+                        .padding(.top, 8)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .top).combined(with: .opacity)
+                        )
+                        .zIndex(2)
+                }
+            }
+    }
+
+    private func showReward(_ content: RewardContent) {
+        // The sheet is going down; the card springs in as it leaves.
+        withAnimation(
+            reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.55, dampingFraction: 0.7)
+                .delay(0.3)
+        ) {
+            reward = content
+        }
+    }
+
+    private func hideReward() {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeIn(duration: 0.3)) { reward = nil }
     }
 
     private func reselect(_ tab: AppTab) {

@@ -11,32 +11,59 @@ enum CountUp {
         return 1 - pow(1 - linear, 3)
     }
 
-    /// The text with its number scaled to `progress`, keeping its grouping and a «,d» decimal: «1 758», «3,1k».
-    static func text(_ final: String, progress: Double) -> String {
-        guard progress < 1 else { return final }
-        let chars = Array(final)
-        guard let first = chars.firstIndex(where: \.isNumber) else { return final }
+    /// The text with its number counted from `start` (0 when nil or in other units) to the final value, keeping
+    /// the final text's grouping and «,d» decimal: «1 758», «3,1k».
+    static func text(_ final: String, from start: String? = nil, progress: Double) -> String {
+        guard progress < 1, let target = Number(final) else { return final }
+        let origin = start.flatMap(Number.init)
+            .flatMap { $0.prefix == target.prefix && $0.suffix == target.suffix ? $0 : nil }
+        let value = (origin?.value ?? 0) + (target.value - (origin?.value ?? 0)) * max(progress, 0)
+        return target.formatted(value)
+    }
+}
+
+/// A number inside a text with what surrounds it.
+private struct Number {
+    var prefix: String
+    var value: Double
+    var suffix: String
+    var separator: Character?
+    var hasDecimal: Bool
+
+    init?(_ text: String) {
+        let chars = Array(text)
+        guard let first = chars.firstIndex(where: \.isNumber) else { return nil }
         var end = first
         var digits = ""
         var separator: Character?
         var hasDecimal = false
         while end < chars.count {
             let char = chars[end]
+            let nextIsDigit = end + 1 < chars.count && chars[end + 1].isNumber
             if char.isNumber {
                 digits.append(char)
-            } else if char == ",", !hasDecimal, end + 1 < chars.count, chars[end + 1].isNumber {
+            } else if char == ",", !hasDecimal, nextIsDigit {
                 hasDecimal = true
                 digits.append(".")
-            } else if char.isWhitespace, !hasDecimal, end + 1 < chars.count, chars[end + 1].isNumber {
+            } else if char.isWhitespace, !hasDecimal, nextIsDigit {
                 separator = char
             } else {
                 break
             }
             end += 1
         }
-        guard let value = Double(digits) else { return final }
+        guard let value = Double(digits) else { return nil }
+        prefix = String(chars[..<first])
+        suffix = String(chars[end...])
+        self.value = value
+        self.separator = separator
+        self.hasDecimal = hasDecimal
+    }
+
+    /// `value` written the way this number was written.
+    func formatted(_ value: Double) -> String {
         let scale = hasDecimal ? 10.0 : 1.0
-        let scaled = Int((value * scale * max(progress, 0)).rounded(.toNearestOrAwayFromZero))
+        let scaled = Int((value * scale).rounded(.toNearestOrAwayFromZero))
         let number: String = if hasDecimal {
             scaled % 10 == 0 ? "\(scaled / 10)" : "\(scaled / 10),\(scaled % 10)"
         } else if let separator {
@@ -44,7 +71,7 @@ enum CountUp {
         } else {
             "\(scaled)"
         }
-        return String(chars[..<first]) + number + String(chars[end...])
+        return prefix + number + suffix
     }
 }
 
@@ -53,7 +80,9 @@ enum CountUp {
 struct CountingText: View {
     let text: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When the current count started, and the value it counts from (nil: from 0).
     @State private var start: Date?
+    @State private var from: String?
     @State private var done = false
 
     var body: some View {
@@ -61,16 +90,20 @@ struct CountingText: View {
             let elapsed = start.map { context.date.timeIntervalSince($0) } ?? 0
             Text(CountUp.text(
                 text,
+                from: from,
                 progress: done ? 1 : CountUp.progress(elapsed: elapsed, reduceMotion: reduceMotion)
             ))
             .monospacedDigit()
         }
-        .task {
-            guard start == nil else { return }
+        // A new value (after a book was added) counts on from the old one, not from 0.
+        .task(id: text) {
+            if start != nil, !done { from = nil } // a change mid-count: no old value to start from
+            done = false
             start = Date()
             try? await Task.sleep(for: .seconds(CountUp.duration))
-            done = true
+            if !Task.isCancelled { done = true }
         }
+        .onChange(of: text) { old, _ in from = old }
     }
 }
 

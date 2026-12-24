@@ -143,5 +143,7 @@ private struct XPBar: View {
             guard !filled else { return }
             withAnimation(.timingCurve(0.3, 0.8, 0.3, 1, duration: CountUp.duration).delay(0.15)) { filled = true }
         }
+        // A new book moves the bar from where it was.
+        .animation(reduceMotion ? nil : .timingCurve(0.3, 0.8, 0.3, 1, duration: CountUp.duration), value: fraction)
     }
 }
