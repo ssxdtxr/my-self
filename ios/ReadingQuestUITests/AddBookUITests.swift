@@ -20,6 +20,12 @@ final class AddBookUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// «Поставить на полку», with or without «· +N XP».
+    @MainActor
+    private func saveButton(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Поставить на полку")).firstMatch
+    }
+
     @MainActor
     private func openForm(_ app: XCUIApplication) {
         XCTAssertTrue(app.buttons["Добавить прочитанную книгу"].waitForExistence(timeout: 5))
@@ -59,7 +65,7 @@ final class AddBookUITests: XCTestCase {
         let rating = app.otherElements["Оценка"]
         XCTAssertEqual(rating.value as? String, "4 из 5", "\(rating.debugDescription)")
         XCTAssertTrue(app.datePickers["Дочитал(а)"].exists)
-        XCTAssertFalse(app.buttons["Поставить на полку"].isEnabled, "nothing typed yet")
+        XCTAssertFalse(saveButton(app).isEnabled, "nothing typed yet")
         saveScreenshot("add-form")
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.13)).tap() // an empty spot hides the keyboard
@@ -77,7 +83,7 @@ final class AddBookUITests: XCTestCase {
         XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 10))
         openForm(app)
         fillDune(app)
-        let save = app.buttons["Поставить на полку"]
+        let save = saveButton(app)
         XCTAssertTrue(save.isEnabled)
         saveScreenshot("add-form-filled")
         save.tap()
@@ -102,7 +108,7 @@ final class AddBookUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
         dismissKeyboardTip(app)
         fillDune(app)
-        app.buttons["Поставить на полку"].tap()
+        saveButton(app).tap()
         XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(element(app, label: "1 книга").waitForExistence(timeout: 5))
     }
@@ -117,7 +123,44 @@ final class AddBookUITests: XCTestCase {
         app.swipeUp()
         XCTAssertTrue(app.buttons["Поэзия"].isHittable)
         app.swipeUp()
-        XCTAssertTrue(app.buttons["Поставить на полку"].isHittable)
+        XCTAssertTrue(saveButton(app).isHittable)
         saveScreenshot("add-form-accessibility-xl-2")
+    }
+
+    @MainActor
+    func testTheButtonShowsTheXPOfDuneAsOnTheBoard() {
+        let app = launch()
+        openForm(app)
+        fillDune(app)
+        XCTAssertTrue(app.buttons["Поставить на полку · +296 XP"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Новый автор! Откроется карточка в коллекции"].exists)
+        saveScreenshot("add-form-preview")
+    }
+
+    @MainActor
+    func testAKnownAuthorGetsNoHint() {
+        let app = launch()
+        openForm(app)
+        let title = app.textFields["Название книги"]
+        title.tap()
+        title.typeText("Эдем\n")
+        app.typeText("Станислав Лем\n")
+        app.typeText("80")
+        app.buttons["Готово"].tap()
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Поставить на полку ·")).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Новый автор! Откроется карточка в коллекции"].exists)
+    }
+
+    @MainActor
+    func testWithoutThePreviewTheBookStillSaves() {
+        let app = launch(["-fail", "previewBook"])
+        openForm(app)
+        fillDune(app)
+        sleep(1)
+        XCTAssertTrue(app.buttons["Поставить на полку"].exists, "no number when the preview fails")
+        app.buttons["Поставить на полку"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element(app, label: "10 книг").waitForExistence(timeout: 5))
     }
 }

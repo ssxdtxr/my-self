@@ -89,6 +89,14 @@ private struct AddBookForm: View {
                     }
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 160)
                 }
+                if let hint = model.newAuthorHint {
+                    Text(hint)
+                        .font(.text(13, relativeTo: .footnote))
+                        .foregroundStyle(Color.muted)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .transition(.opacity)
+                }
                 if typeSize.isAccessibilitySize {
                     // Large text: a pinned button would cover the fields, so it ends the form instead.
                     saveButton.padding(.top, 8)
@@ -164,7 +172,9 @@ private struct AddBookForm: View {
         } label: {
             HStack(spacing: 10) {
                 if model.isSaving { ProgressView().tint(Color.ink) }
-                Text(model.isSaving ? "Ставим на полку…" : "Поставить на полку")
+                Text(model.saveTitle)
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: model.saveTitle)
             }
         }
         .buttonStyle(CTAButtonStyle())
@@ -172,7 +182,7 @@ private struct AddBookForm: View {
         // Disabled reads as muted, not see-through: the pinned bar lies over the form.
         .saturation(model.canSave || model.isSaving ? 1 : 0.15)
         .opacity(model.canSave || model.isSaving ? 1 : 0.7)
-        .accessibilityLabel(model.isSaving ? "Ставим на полку…" : "Поставить на полку")
+        .accessibilityLabel(model.saveTitle)
     }
 
     /// Two fields side by side, or one under the other at accessibility sizes.

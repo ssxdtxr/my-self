@@ -53,9 +53,12 @@ final class AddBookModelTests: XCTestCase {
 
     @MainActor
     func testSavingGoesThroughSavingToSaved() async throws {
-        let model = filled()
+        let config = MockConfig(scenario: .demo, latency: 200, fail: [], failWith: .unavailable, persist: false)
+        let model = filled(MockQuestServer(config: config, now: { testNow }, storage: nil))
         let task = Task { await model.save() }
-        await Task.yield()
+        for _ in 0 ..< 100 where model.state == .editing {
+            await Task.yield()
+        }
         XCTAssertEqual(model.state, .saving)
         XCTAssertFalse(model.canSave, "no second tap while saving")
         await task.value

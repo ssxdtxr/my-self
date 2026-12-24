@@ -13,23 +13,35 @@ final class AddBookModel {
         case failed(APIError)
     }
 
-    var title = ""
-    var author = ""
+    var title = "" { didSet { draftChanged() } }
+    var author = "" { didSet { draftChanged() } }
     /// As typed in the number field.
-    var pages = ""
-    var genre: Genre = .fiction
+    var pages = "" { didSet { draftChanged() } }
+    var genre: Genre = .fiction { didSet { draftChanged() } }
     /// 1–5
-    var rating = 4
-    var finishedAt: Date
+    var rating = 4 { didSet { draftChanged() } }
+    var finishedAt: Date { didSet { draftChanged() } }
     private(set) var state: State = .editing
+    /// What the server says the current draft gives (ticket 024); the last answer stays while a new one is on its way.
+    private(set) var preview: BookPreview?
+
+    /// The pause after the last change before asking for the preview.
+    static let previewDelay: Duration = .milliseconds(300)
 
     /// The date picker stops at today.
     let latestDate: Date
 
     private let api: any QuestAPI
+    private let sleep: @Sendable (Duration) async -> Void
+    private var previewTask: Task<Void, Never>?
 
-    init(api: any QuestAPI, now: @Sendable () -> Date) {
+    init(
+        api: any QuestAPI,
+        now: @Sendable () -> Date,
+        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+    ) {
         self.api = api
+        self.sleep = sleep
         let today = now()
         finishedAt = today
         latestDate = today
@@ -53,8 +65,36 @@ final class AddBookModel {
 
     var ratingValue: String { "\(rating) из 5" }
 
+    /// «Поставить на полку · +296 XP» once the preview came, «Ставим на полку…» while saving.
+    var saveTitle: String {
+        if isSaving { return "Ставим на полку…" }
+        guard let preview else { return "Поставить на полку" }
+        return "Поставить на полку · +\(preview.xp) XP"
+    }
+
+    var newAuthorHint: String? {
+        preview?.newAuthor == true ? "Новый автор! Откроется карточка в коллекции" : nil
+    }
+
     func adjustRating(by step: Int) {
         rating = min(max(rating + step, 1), 5)
+    }
+
+    /// Asks for the preview `previewDelay` after the last change; an answer for an older draft is dropped.
+    private func draftChanged() {
+        previewTask?.cancel()
+        guard let draft else {
+            preview = nil
+            return
+        }
+        previewTask = Task { [api, sleep] in
+            await sleep(Self.previewDelay)
+            guard !Task.isCancelled else { return }
+            let answer = try? await api.previewBook(draft)
+            guard !Task.isCancelled, self.draft == draft else { return }
+            // A failed preview just shows no number; saving still works.
+            self.preview = answer
+        }
     }
 
     /// «Поставить на полку»: a second tap while saving sends nothing.

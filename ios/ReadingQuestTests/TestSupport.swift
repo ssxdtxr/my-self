@@ -69,3 +69,66 @@ actor ScriptedAPI: QuestAPI {
 }
 
 let networkError = APIError(code: .network, message: "Нет соединения с сервером")
+
+/// A clock the test moves by hand: `sleep` waits until `release()`.
+actor ManualSleeper {
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    var pending: Int { waiters.count }
+
+    func sleep(_: Duration) async {
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        let woken = waiters
+        waiters = []
+        woken.forEach { $0.resume() }
+    }
+}
+
+/// Answers `previewBook` with xp = pages; each answer waits until the test lets it go, so answers can come late.
+actor PreviewAPI: QuestAPI {
+    private(set) var requests: [NewBook] = []
+    private var answers: [CheckedContinuation<Void, Never>] = []
+    var failing = false
+
+    func answerAll() {
+        let waiting = answers
+        answers = []
+        waiting.forEach { $0.resume() }
+    }
+
+    func answerFirst() {
+        guard !answers.isEmpty else { return }
+        answers.removeFirst().resume()
+    }
+
+    var waiting: Int { answers.count }
+
+    func setFailing(_ value: Bool) { failing = value }
+
+    func previewBook(_ book: NewBook) async throws -> BookPreview {
+        requests.append(book)
+        await withCheckedContinuation { answers.append($0) }
+        if failing { throw APIError(code: .network, message: "Нет соединения с сервером") }
+        return BookPreview(xp: book.pages, newAuthor: book.author != "Лем")
+    }
+
+    func getSummary() async throws -> Summary { throw unscripted }
+    func loadExample() async throws -> Summary { throw unscripted }
+    func listBooks(query _: String?) async throws -> BookList { throw unscripted }
+    func addBook(_: NewBook) async throws -> AddBookResult { throw unscripted }
+    func deleteBook(id _: String) async throws { throw unscripted }
+    func listAuthors() async throws -> [AuthorCard] { throw unscripted }
+    func listAchievements() async throws -> [Achievement] { throw unscripted }
+
+    private var unscripted: APIError { APIError(code: .server, message: "not scripted") }
+}
+
+/// Lets queued tasks run (the model's preview task hops between actors).
+func settle() async {
+    for _ in 0 ..< 20 {
+        await Task.yield()
+    }
+}
