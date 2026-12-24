@@ -24,7 +24,7 @@ final class AddBookPreviewTests: XCTestCase {
         let early = await api.requests
         XCTAssertEqual(early, [], "nothing before the pause")
         await clock.release()
-        await settle()
+        await eventually { await !api.requests.isEmpty }
         let requests = await api.requests
         XCTAssertEqual(requests.map(\.pages), [688])
         XCTAssertEqual(AddBookModel.previewDelay, .milliseconds(300))
@@ -38,8 +38,9 @@ final class AddBookPreviewTests: XCTestCase {
         fill(model, pages: "6")
         model.pages = "68"
         model.pages = "688"
-        await settle()
+        await clock.waitForPending(3) // every change started a task; the first two were cancelled
         await clock.release()
+        await eventually { await !api.requests.isEmpty }
         await settle()
         let requests = await api.requests
         XCTAssertEqual(requests.map(\.pages), [688])
@@ -102,7 +103,7 @@ final class AddBookPreviewTests: XCTestCase {
         await clock.release()
         await settle()
         await api.answerAll()
-        await settle()
+        await eventually { model.saveTitle.hasSuffix("+300 XP") }
         XCTAssertEqual(model.saveTitle, "Поставить на полку · +300 XP")
     }
 

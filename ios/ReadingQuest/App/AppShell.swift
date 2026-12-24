@@ -7,6 +7,9 @@ struct AppShell: View {
     @State private var homeScrollToTop = 0
     /// Bumped when a book was saved: the home loads the new summary.
     @State private var homeReload = 0
+    @State private var shelfScrollToTop = 0
+    /// Bumped when the books changed: the shelf loads them again.
+    @State private var shelfReload = 0
     /// The reward card over the screen after a book was saved.
     @State private var reward: RewardContent?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,6 +31,7 @@ struct AppShell: View {
             .sheet(isPresented: $isAddingBook) {
                 AddBookSheet { result in
                     homeReload += 1
+                    shelfReload += 1
                     showReward(RewardContent(result.reward))
                 }
             }
@@ -61,7 +65,11 @@ struct AppShell: View {
     }
 
     private func reselect(_ tab: AppTab) {
-        if tab == .home { homeScrollToTop += 1 }
+        switch tab {
+        case .home: homeScrollToTop += 1
+        case .shelf: shelfScrollToTop += 1
+        case .authors, .awards: break
+        }
     }
 
     @ViewBuilder private var section: some View {
@@ -73,7 +81,9 @@ struct AppShell: View {
                 onAddBook: { isAddingBook = true },
                 startWithExample: startWithExample
             )
-        case .shelf, .authors, .awards:
+        case .shelf:
+            ShelfView(scrollToTop: shelfScrollToTop, reload: shelfReload)
+        case .authors, .awards:
             ComingSoonView(tab: selection) { selection = .home }
         }
     }

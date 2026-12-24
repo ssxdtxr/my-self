@@ -147,7 +147,7 @@ final class HomeUITests: XCTestCase {
         saveScreenshot("home-loading")
 
         app.buttons["Полка"].tap()
-        XCTAssertTrue(app.staticTexts["Скоро здесь появится"].waitForExistence(timeout: 2), "the tab bar works")
+        XCTAssertTrue(app.staticTexts["Моя полка"].waitForExistence(timeout: 2), "the tab bar works")
         app.buttons["Главная"].tap()
         XCTAssertTrue(element(app, label: "9 книг").waitForExistence(timeout: 8))
         XCTAssertFalse(loading.exists)

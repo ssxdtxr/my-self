@@ -4,6 +4,8 @@ import SwiftUI
 struct BookCover: View {
     let genre: Genre
     let initial: String
+    /// 42×58 on the home, 54×76 on the shelf.
+    var size = CGSize(width: 42, height: 58)
 
     var body: some View {
         RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -14,10 +16,10 @@ struct BookCover: View {
             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             .overlay {
                 Text(initial)
-                    .font(.display(16, relativeTo: .headline))
+                    .font(.display(size.width * 0.38, relativeTo: .headline))
                     .foregroundStyle(.white)
             }
-            .frame(width: 42, height: 58)
+            .frame(width: size.width, height: size.height)
             .accessibilityHidden(true)
     }
 

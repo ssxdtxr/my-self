@@ -74,4 +74,10 @@ enum Format {
         guard let date = LocalDate.date(from: iso) else { return iso }
         return formatter("d MMMM").string(from: date)
     }
+
+    /// "2026-12-15" → "15 дек."
+    static func dayMonthShort(_ iso: String) -> String {
+        guard let date = LocalDate.date(from: iso) else { return iso }
+        return formatter("d MMM").string(from: date)
+    }
 }

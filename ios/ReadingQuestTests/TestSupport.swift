@@ -80,7 +80,16 @@ actor ManualSleeper {
         await withCheckedContinuation { waiters.append($0) }
     }
 
-    func release() {
+    /// Waits (up to 2 s) until `count` tasks sleep: the model's task may not have got there yet.
+    func waitForPending(_ count: Int = 1) async {
+        for _ in 0 ..< 200 where waiters.count < count {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// Wakes every sleeping task, once at least one sleeps.
+    func release() async {
+        await waitForPending()
         let woken = waiters
         waiters = []
         woken.forEach { $0.resume() }
@@ -93,13 +102,22 @@ actor PreviewAPI: QuestAPI {
     private var answers: [CheckedContinuation<Void, Never>] = []
     var failing = false
 
-    func answerAll() {
+    /// Waits (up to 2 s) until a request waits for its answer: the request may still be on its way.
+    private func waitForRequest() async {
+        for _ in 0 ..< 200 where answers.isEmpty {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    func answerAll() async {
+        await waitForRequest()
         let waiting = answers
         answers = []
         waiting.forEach { $0.resume() }
     }
 
-    func answerFirst() {
+    func answerFirst() async {
+        await waitForRequest()
         guard !answers.isEmpty else { return }
         answers.removeFirst().resume()
     }
@@ -127,8 +145,22 @@ actor PreviewAPI: QuestAPI {
 }
 
 /// Lets queued tasks run (the model's preview task hops between actors).
+/// The hop back to the main actor after an answer can take real time on a loaded simulator, so yields alternate
+/// with short pauses.
 func settle() async {
-    for _ in 0 ..< 20 {
-        await Task.yield()
+    for _ in 0 ..< 3 {
+        for _ in 0 ..< 20 {
+            await Task.yield()
+        }
+        try? await Task.sleep(for: .milliseconds(15))
+    }
+}
+
+/// Waits (up to 2 s) until `condition` holds: for what happens on another actor after a release or an answer.
+@MainActor
+func eventually(_ condition: () async -> Bool) async {
+    for _ in 0 ..< 200 {
+        if await condition() { return }
+        try? await Task.sleep(for: .milliseconds(10))
     }
 }
