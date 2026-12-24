@@ -62,3 +62,94 @@ struct Summary: Codable, Sendable, Equatable {
     /// Monday the weekly quests start over, YYYY-MM-DD.
     var questsResetAt: String
 }
+
+/// A book to add: no `id`, no `xp` — the server gives both.
+struct NewBook: Codable, Sendable, Equatable {
+    var title: String
+    var author: String
+    var pages: Int
+    var genre: Genre
+    var rating: Int
+    var finishedAt: String
+}
+
+/// POST /api/books/preview — what the book would give.
+struct BookPreview: Codable, Sendable, Equatable {
+    var xp: Int
+    var newAuthor: Bool
+}
+
+struct LevelUp: Codable, Sendable, Equatable {
+    var level: Int
+    var title: String
+}
+
+/// What adding a book earned.
+struct Reward: Codable, Sendable, Equatable {
+    var xp: Int
+    var levelUp: LevelUp?
+    var newAuthor: Bool
+    /// Names of the achievements this book unlocked.
+    var unlocked: [String]
+
+    enum CodingKeys: String, CodingKey { case xp, levelUp, newAuthor, unlocked }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(xp, forKey: .xp)
+        try container.encode(levelUp, forKey: .levelUp) // `null`, not missing
+        try container.encode(newAuthor, forKey: .newAuthor)
+        try container.encode(unlocked, forKey: .unlocked)
+    }
+}
+
+/// POST /api/books
+struct AddBookResult: Codable, Sendable, Equatable {
+    var book: Book
+    var reward: Reward
+}
+
+/// GET /api/books?query= — newest first; `total` ignores the query.
+struct BookList: Codable, Sendable, Equatable {
+    var items: [Book]
+    var total: Int
+}
+
+enum RarityTone: String, Codable, Sendable {
+    case common, rare, epic, legendary
+}
+
+/// An author card's rarity by the number of their books.
+struct Rarity: Codable, Sendable, Equatable {
+    var name: String
+    var tone: RarityTone
+    /// Books left to the next rarity, 0 at the top.
+    var toNext: Int
+    var nextName: String?
+    /// 0–1 towards the next rarity.
+    var progress: Double
+}
+
+/// GET /api/authors — most books first, then by name.
+struct AuthorCard: Codable, Sendable, Equatable, Identifiable {
+    var key: String
+    var name: String
+    var count: Int
+    var rarity: Rarity
+
+    var id: String { key }
+}
+
+enum AchievementID: String, Codable, Sendable {
+    case first, worm, collector, loyal, marathon, omnivore, heavy, streak, legend
+}
+
+/// GET /api/achievements — all nine, locked ones included.
+struct Achievement: Codable, Sendable, Equatable, Identifiable {
+    var id: AchievementID
+    var name: String
+    var description: String
+    var current: Int
+    var goal: Int
+    var unlocked: Bool
+}

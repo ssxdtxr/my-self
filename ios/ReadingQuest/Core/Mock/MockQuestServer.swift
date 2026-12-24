@@ -6,6 +6,7 @@ actor MockQuestServer: QuestAPI {
     private let config: MockConfig
     private let now: @Sendable () -> Date
     private let storage: MockStorage?
+    private let newID: @Sendable () -> String
     private var books: [Book]
     /// Calls of the `fail` operations so far, for `failTimes` / `failAfter`.
     private var failingCalls = 0
@@ -16,9 +17,15 @@ actor MockQuestServer: QuestAPI {
         .server: "Ошибка на сервере",
     ]
 
-    init(config: MockConfig, now: @escaping @Sendable () -> Date, storage: MockStorage?) {
+    init(
+        config: MockConfig,
+        now: @escaping @Sendable () -> Date,
+        storage: MockStorage?,
+        newID: @escaping @Sendable () -> String = { "book-\(UUID().uuidString.lowercased())" }
+    ) {
         self.config = config
         self.now = now
+        self.newID = newID
         self.storage = config.persist ? storage : nil
         books = Self.load(config: config, storage: self.storage, now: now())
         if self.storage?.load(scenario: config.scenario) == nil {
@@ -37,6 +44,56 @@ actor MockQuestServer: QuestAPI {
             Self.write(books, to: storage, scenario: config.scenario)
             return summary()
         }
+    }
+
+    func listBooks(query: String?) async throws -> BookList {
+        try await call(.listBooks) {
+            let needle = query?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
+            let items = Self.newestFirst(books).filter { book in
+                needle.isEmpty || book.title.lowercased().contains(needle) || book.author.lowercased().contains(needle)
+            }
+            return BookList(items: items, total: books.count)
+        }
+    }
+
+    func previewBook(_ book: NewBook) async throws -> BookPreview {
+        try await call(.previewBook) {
+            let draft = Self.clean(book).shelfBook(id: "preview")
+            let reward = Rules.reward(before: books.map(\.shelfBook), adding: draft, now: now())
+            return BookPreview(xp: reward.xp, newAuthor: reward.newAuthor)
+        }
+    }
+
+    func addBook(_ book: NewBook) async throws -> AddBookResult {
+        try await call(.addBook) {
+            if let problem = Self.problem(in: book, today: LocalDate.string(from: now())) {
+                throw APIError(code: .validation, message: problem)
+            }
+            let entry = Self.clean(book).shelfBook(id: newID())
+            let reward = Rules.reward(before: books.map(\.shelfBook), adding: entry, now: now())
+            let saved = Book(shelfBook: entry, xp: reward.xp)
+            books.append(saved)
+            Self.write(books, to: storage, scenario: config.scenario)
+            return AddBookResult(book: saved, reward: reward)
+        }
+    }
+
+    func deleteBook(id: String) async throws {
+        try await call(.deleteBook) {
+            guard books.contains(where: { $0.id == id }) else {
+                throw APIError(code: .notFound, message: "Книга уже удалена")
+            }
+            books.removeAll { $0.id == id }
+            Self.write(books, to: storage, scenario: config.scenario)
+        }
+    }
+
+    func listAuthors() async throws -> [AuthorCard] {
+        try await call(.listAuthors) { Rules.progress(of: books.map(\.shelfBook), now: now()).authors }
+    }
+
+    func listAchievements() async throws -> [Achievement] {
+        try await call(.listAchievements) { Rules.progress(of: books.map(\.shelfBook), now: now()).achievements }
     }
 
     private func summary() -> Summary {
@@ -82,6 +139,27 @@ actor MockQuestServer: QuestAPI {
         return failingCalls <= config.failAfter + times
     }
 
+    /// The first bad field, in the order of docs/api.md. An unknown genre cannot reach here: `Genre` is an enum.
+    private static func problem(in book: NewBook, today: String) -> String? {
+        if book.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Укажи название книги" }
+        if book.author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Укажи автора" }
+        if !(1 ... 10000).contains(book.pages) { return "Страниц: от 1 до 10 000" }
+        if !(1 ... 5).contains(book.rating) { return "Оценка: от 1 до 5" }
+        if book.finishedAt.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) == nil {
+            return "Дата в формате ГГГГ-ММ-ДД"
+        }
+        if book.finishedAt > today { return "Дата не может быть в будущем" }
+        return nil
+    }
+
+    /// Title and author trimmed, inner spaces of the author collapsed.
+    private static func clean(_ book: NewBook) -> NewBook {
+        var clean = book
+        clean.title = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        clean.author = Rules.authorName(book.author)
+        return clean
+    }
+
     private static func write(_ books: [Book], to storage: MockStorage?, scenario: Scenario) {
         guard let storage, let data = try? JSONEncoder().encode(books) else { return }
         storage.save(data, scenario: scenario)
@@ -114,6 +192,14 @@ actor MockQuestServer: QuestAPI {
         books.enumerated()
             .sorted { ($0.element.finishedAt, $0.offset) > ($1.element.finishedAt, $1.offset) }
             .map(\.element)
+    }
+}
+
+private extension NewBook {
+    func shelfBook(id: String) -> Rules.ShelfBook {
+        Rules.ShelfBook(
+            id: id, title: title, author: author, pages: pages, genre: genre, rating: rating, finishedAt: finishedAt
+        )
     }
 }
 

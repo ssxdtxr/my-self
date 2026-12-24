@@ -16,7 +16,7 @@ func testServer(
     now: Date = testNow
 ) -> MockQuestServer {
     let config = MockConfig(scenario: scenario, latency: 0, fail: fail, failWith: failWith, persist: false)
-    return MockQuestServer(config: config, now: { now }, storage: nil)
+    return MockQuestServer(config: config, now: { now }, storage: nil, newID: { "new" })
 }
 
 /// A reference summary from `Fixtures/` (see docs/ios.md, «Reference summaries»).
@@ -50,6 +50,16 @@ actor ScriptedAPI: QuestAPI {
     func loadExample() async throws -> Summary {
         try next(&examples).get()
     }
+
+    // The home screen calls only the two above.
+    func listBooks(query _: String?) async throws -> BookList { throw unscripted }
+    func previewBook(_: NewBook) async throws -> BookPreview { throw unscripted }
+    func addBook(_: NewBook) async throws -> AddBookResult { throw unscripted }
+    func deleteBook(id _: String) async throws { throw unscripted }
+    func listAuthors() async throws -> [AuthorCard] { throw unscripted }
+    func listAchievements() async throws -> [Achievement] { throw unscripted }
+
+    private var unscripted: APIError { APIError(code: .server, message: "not scripted") }
 
     private func next(_ script: inout [Result<Summary, APIError>]) -> Result<Summary, APIError> {
         guard let first = script.first else { return .failure(APIError(code: .server, message: "нет ответа")) }
