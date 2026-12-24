@@ -5,6 +5,8 @@ struct AppShell: View {
     @State private var selection: AppTab = .home
     @State private var isAddingBook: Bool
     @State private var homeScrollToTop = 0
+    /// Bumped when a book was saved: the home loads the new summary.
+    @State private var homeReload = 0
     private let startWithExample: Bool
 
     /// After the welcome: `addingBook` opens with the add-book sheet up, `startWithExample` loads the example.
@@ -21,7 +23,7 @@ struct AppShell: View {
                 TabBar(selection: $selection, onReselect: reselect) { isAddingBook = true }
             }
             .sheet(isPresented: $isAddingBook) {
-                AddBookPlaceholderSheet()
+                AddBookSheet { _ in homeReload += 1 }
             }
     }
 
@@ -34,6 +36,7 @@ struct AppShell: View {
         case .home:
             HomeView(
                 scrollToTop: homeScrollToTop,
+                reload: homeReload,
                 onAddBook: { isAddingBook = true },
                 startWithExample: startWithExample
             )

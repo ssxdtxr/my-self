@@ -9,3 +9,19 @@ func saveScreenshot(_ name: String) {
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url)
 }
+
+@MainActor
+extension XCUIElement {
+    func waitForNonExistence(timeout: TimeInterval) -> Bool {
+        let predicate = NSPredicate(format: "exists == false")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+}
+
+/// The simulator's one-time «slide to type» tip covers the keyboard on its first use.
+@MainActor
+func dismissKeyboardTip(_ app: XCUIApplication) {
+    let tip = app.buttons["Continue"]
+    if tip.waitForExistence(timeout: 1.5) { tip.tap() }
+}

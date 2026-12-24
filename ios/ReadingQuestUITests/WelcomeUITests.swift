@@ -33,7 +33,7 @@ final class WelcomeUITests: XCTestCase {
         saveScreenshot("welcome")
 
         app.buttons["Добавить первую книгу"].tap()
-        XCTAssertTrue(app.staticTexts["Новая книга"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
         app.buttons["Закрыть"].tap()
         XCTAssertTrue(app.buttons["Главная"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Начни свой квест"].exists)

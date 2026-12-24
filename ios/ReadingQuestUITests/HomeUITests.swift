@@ -94,7 +94,7 @@ final class HomeUITests: XCTestCase {
 
         app.swipeDown()
         app.buttons["Добавить книгу"].tap()
-        XCTAssertTrue(app.staticTexts["Новая книга"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
     }
 
     @MainActor
@@ -108,7 +108,7 @@ final class HomeUITests: XCTestCase {
         saveScreenshot("home-streak-lost")
 
         app.buttons["Зажечь снова"].tap()
-        XCTAssertTrue(app.staticTexts["Новая книга"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
     }
 
     @MainActor

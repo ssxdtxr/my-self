@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeView: View {
     /// Changes when the active «Главная» tab is tapped again: scroll back to the top.
     var scrollToTop = 0
+    /// Changes when a book was saved: load the new summary, keeping the old one on screen meanwhile.
+    var reload = 0
     /// Opens the add-book sheet (the empty states' buttons).
     var onAddBook: () -> Void = {}
     /// Start with loading the example (after «Посмотреть на примере» on the welcome).
@@ -50,6 +52,13 @@ struct HomeView: View {
                 // SwiftUI cancels the refresh task when the content redraws mid-request; run it on its own.
                 let model = model
                 await Task { await model?.refresh() }.value
+            }
+            .onChange(of: reload) {
+                Task {
+                    await model?.refresh()
+                    // Back from the sheet, VoiceOver lands on «Книжный квест».
+                    titleFocused = true
+                }
             }
             .onChange(of: scrollToTop) {
                 withAnimation(.snappy) { proxy.scrollTo(HomeView.top, anchor: .top) }

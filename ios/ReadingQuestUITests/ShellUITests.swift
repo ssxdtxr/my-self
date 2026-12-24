@@ -47,27 +47,19 @@ final class ShellUITests: XCTestCase {
         let app = launch()
         app.buttons["Авторы"].tap()
         app.buttons["Добавить прочитанную книгу"].tap()
-        let message = app.staticTexts["Скоро здесь можно будет добавить книгу"]
-        XCTAssertTrue(message.waitForExistence(timeout: 2))
-        sleep(1) // let the sheet settle before the screenshot
-        saveScreenshot("add-sheet")
+        let title = app.staticTexts["Новый трофей"]
+        XCTAssertTrue(title.waitForExistence(timeout: 2))
+        dismissKeyboardTip(app)
 
         app.buttons["Закрыть"].tap()
-        XCTAssertTrue(message.waitForNonExistence(timeout: 2))
+        XCTAssertTrue(title.waitForNonExistence(timeout: 2))
         XCTAssertTrue(app.buttons["Авторы"].isSelected)
 
         app.buttons["Добавить прочитанную книгу"].tap()
-        XCTAssertTrue(message.waitForExistence(timeout: 2))
-        app.swipeDown(velocity: .fast)
-        XCTAssertTrue(message.waitForNonExistence(timeout: 2))
-    }
-}
-
-@MainActor
-private extension XCUIElement {
-    func waitForNonExistence(timeout: TimeInterval) -> Bool {
-        let predicate = NSPredicate(format: "exists == false")
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+        XCTAssertTrue(title.waitForExistence(timeout: 2))
+        // Drag the sheet by its top edge down off the screen.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(title.waitForNonExistence(timeout: 3))
     }
 }
