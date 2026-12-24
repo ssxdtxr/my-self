@@ -104,4 +104,54 @@ final class ShelfUITests: XCTestCase {
         XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 5))
         saveScreenshot("shelf-large-text")
     }
+
+    @MainActor
+    private func search(_ app: XCUIApplication, _ text: String) {
+        app.buttons["Полка"].tap()
+        let field = app.textFields["Поиск по полке"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        dismissKeyboardTip(app)
+        field.typeText(text)
+    }
+
+    @MainActor
+    func testSearchByAuthorAsOnTheBoard() {
+        let app = launch()
+        search(app, "лем")
+        let line = app.staticTexts["Найдено 2 из 9 · ищет по названию и автору"]
+        XCTAssertTrue(line.waitForExistence(timeout: 4))
+        XCTAssertTrue(element(app, beginning: "Непобедимый, Станислав Лем.").exists)
+        XCTAssertTrue(element(app, beginning: "Солярис, Станислав Лем.").exists)
+        XCTAssertFalse(element(app, beginning: "Мастер и Маргарита").exists)
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "9 книг · ")).firstMatch
+        XCTAssertTrue(summary.exists, "the header counts the whole shelf")
+        saveScreenshot("shelf-search")
+
+        app.buttons["Очистить поиск"].tap()
+        XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 3))
+        XCTAssertFalse(line.exists)
+    }
+
+    @MainActor
+    func testNothingFoundOffersToAddTheBook() {
+        let app = launch()
+        search(app, "дюна")
+        XCTAssertTrue(app.staticTexts["Ничего не нашлось"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts[
+            "На полке нет книг по запросу «дюна». Если ты её прочитал, добавь сразу с этим названием."
+        ].exists)
+        XCTAssertTrue(app.staticTexts["Поиск идёт по названию и по автору, регистр не важен."].exists)
+        app.swipeDown() // hide the keyboard
+        saveScreenshot("shelf-search-empty")
+
+        app.buttons["Добавить книгу"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.textFields["Название книги"].value as? String, "дюна")
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForNonExistence(timeout: 3), "no question: nothing typed")
+
+        app.buttons["Сбросить"].tap()
+        XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 3))
+    }
 }

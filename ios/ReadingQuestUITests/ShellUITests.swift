@@ -52,7 +52,9 @@ final class ShellUITests: XCTestCase {
         dismissKeyboardTip(app)
 
         app.buttons["Закрыть"].tap()
-        XCTAssertTrue(title.waitForNonExistence(timeout: 2))
+        let selected = NSPredicate(format: "isSelected == true")
+        let tab = expectation(for: selected, evaluatedWith: app.buttons["Авторы"])
+        wait(for: [tab], timeout: 2) // the tab bar settles once the sheet is gone
         XCTAssertTrue(app.buttons["Авторы"].isSelected)
 
         app.buttons["Добавить прочитанную книгу"].tap()

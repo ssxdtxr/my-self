@@ -20,8 +20,13 @@ struct ShelfContent: Equatable {
     /// «9 книг · 3 104 страницы · жанров: 3»
     var summary: String
     var rows: [Row]
+    /// Books on the whole shelf, also when `rows` are search results.
+    var total: Int
 
     var isEmpty: Bool { rows.isEmpty }
+
+    /// Under the search field: «Найдено 2 из 9 · ищет по названию и автору».
+    var foundLine: String { "Найдено \(rows.count) из \(total) · ищет по названию и автору" }
 
     init(list: BookList) {
         let books = list.items
@@ -33,6 +38,7 @@ struct ShelfContent: Equatable {
             "жанров: \(genres)",
         ].joined(separator: " · ")
         rows = books.map(Self.row)
+        total = list.total
     }
 
     private static let pageForms = PluralForms("страница", "страницы", "страниц")
@@ -54,5 +60,19 @@ struct ShelfContent: Equatable {
                 + "Плюс \(book.xp) опыта",
             deleteLabel: "Удалить «\(book.title)»"
         )
+    }
+}
+
+/// «Ничего не нашлось» (board «15 · Поиск без результатов»).
+struct ShelfEmptySearch: Equatable {
+    let title = "Ничего не нашлось"
+    let message: String
+    let hint = "Поиск идёт по названию и по автору, регистр не важен."
+    /// «Добавить книгу» opens the form with this title.
+    let bookTitle: String
+
+    init(query: String) {
+        bookTitle = query.trimmingCharacters(in: .whitespaces)
+        message = "На полке нет книг по запросу «\(bookTitle)». Если ты её прочитал, добавь сразу с этим названием."
     }
 }

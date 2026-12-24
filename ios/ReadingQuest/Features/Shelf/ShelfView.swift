@@ -6,6 +6,8 @@ struct ShelfView: View {
     var scrollToTop = 0
     /// Changes when a book was added or removed: load the shelf again, keeping it on screen meanwhile.
     var reload = 0
+    /// Opens the add-book form, with a title from an empty search.
+    var onAddBook: (String) -> Void = { _ in }
     @Environment(\.dependencies) private var dependencies
     @State private var model: ShelfModel?
 
@@ -17,8 +19,8 @@ struct ShelfView: View {
                         .id(Self.top)
                     switch model?.state ?? .loading {
                     case let .loaded(content):
-                        ForEach(Array(content.rows.enumerated()), id: \.element.id) { index, row in
-                            ShelfRow(row: row).cascade(min(index, 6))
+                        if let model {
+                            ShelfBooks(model: model, content: content, onAddBook: onAddBook)
                         }
                     case .loading:
                         ShelfSkeleton()
@@ -33,8 +35,14 @@ struct ShelfView: View {
             .onChange(of: scrollToTop) {
                 withAnimation(.snappy) { proxy.scrollTo(Self.top, anchor: .top) }
             }
+            .scrollDismissesKeyboard(.immediately)
             .onChange(of: reload) {
                 Task { await model?.refresh() }
+            }
+            .onChange(of: model?.found) { _, found in
+                guard let found else { return }
+                let text = found.isEmpty ? ShelfEmptySearch(query: model?.query ?? "").title : found.foundLine
+                AccessibilityNotification.Announcement(text).post()
             }
         }
         .task {
@@ -45,6 +53,79 @@ struct ShelfView: View {
     }
 
     private static let top = "shelf-top"
+}
+
+/// The search field and either the whole shelf or what the search found (boards «9», «15»).
+private struct ShelfBooks: View {
+    @Bindable var model: ShelfModel
+    let content: ShelfContent
+    let onAddBook: (String) -> Void
+
+    var body: some View {
+        ShelfSearchField(query: $model.query)
+        if let found = model.found {
+            if found.isEmpty {
+                let empty = ShelfEmptySearch(query: model.query)
+                NoticeCard(
+                    notice: HomeContent.Notice(
+                        title: empty.title, message: empty.message, action: "Добавить книгу",
+                        secondaryAction: "Сбросить", hint: empty.hint
+                    ),
+                    icon: .search,
+                    onAction: { onAddBook(empty.bookTitle) },
+                    onSecondaryAction: { model.query = "" }
+                )
+            } else {
+                rows(found.rows)
+                Text(found.foundLine)
+                    .font(.text(12, relativeTo: .caption))
+                    .foregroundStyle(Color.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+            }
+        } else {
+            rows(content.rows)
+        }
+    }
+
+    private func rows(_ rows: [ShelfContent.Row]) -> some View {
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+            ShelfRow(row: row).cascade(min(index, 6))
+        }
+    }
+}
+
+/// «Название или автор» in a glass field; «Очистить поиск» once something is typed.
+private struct ShelfSearchField: View {
+    @Binding var query: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            QuestIconView(icon: .search, size: 20)
+                .accessibilityHidden(true)
+            TextField("Название или автор", text: $query)
+                .font(.text(15, relativeTo: .body))
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityLabel("Поиск по полке")
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Color.muted)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Очистить поиск")
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, query.isEmpty ? 14 : 2)
+        .frame(minHeight: 48)
+        .glass(cornerRadius: 18)
+    }
 }
 
 /// «Моя полка» and the summary line under it.

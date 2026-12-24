@@ -3,7 +3,8 @@ import SwiftUI
 /// The app frame: the current section over the orb background, the tab bar and the "add book" sheet.
 struct AppShell: View {
     @State private var selection: AppTab = .home
-    @State private var isAddingBook: Bool
+    /// The add-book sheet is up; it carries the title to start with.
+    @State private var newBook: NewBookRequest?
     @State private var homeScrollToTop = 0
     /// Bumped when a book was saved: the home loads the new summary.
     @State private var homeReload = 0
@@ -17,7 +18,7 @@ struct AppShell: View {
 
     /// After the welcome: `addingBook` opens with the add-book sheet up, `startWithExample` loads the example.
     init(addingBook: Bool = false, startWithExample: Bool = false) {
-        _isAddingBook = State(initialValue: addingBook)
+        _newBook = State(initialValue: addingBook ? NewBookRequest() : nil)
         self.startWithExample = startWithExample
     }
 
@@ -26,10 +27,10 @@ struct AppShell: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { OrbBackground() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                TabBar(selection: $selection, onReselect: reselect) { isAddingBook = true }
+                TabBar(selection: $selection, onReselect: reselect) { addBook() }
             }
-            .sheet(isPresented: $isAddingBook) {
-                AddBookSheet { result in
+            .sheet(item: $newBook) { request in
+                AddBookSheet(title: request.title) { result in
                     homeReload += 1
                     shelfReload += 1
                     showReward(RewardContent(result.reward))
@@ -48,6 +49,10 @@ struct AppShell: View {
                         .zIndex(2)
                 }
             }
+    }
+
+    private func addBook(title: String = "") {
+        newBook = NewBookRequest(title: title)
     }
 
     private func showReward(_ content: RewardContent) {
@@ -78,13 +83,19 @@ struct AppShell: View {
             HomeView(
                 scrollToTop: homeScrollToTop,
                 reload: homeReload,
-                onAddBook: { isAddingBook = true },
+                onAddBook: { addBook() },
                 startWithExample: startWithExample
             )
         case .shelf:
-            ShelfView(scrollToTop: shelfScrollToTop, reload: shelfReload)
+            ShelfView(scrollToTop: shelfScrollToTop, reload: shelfReload, onAddBook: addBook)
         case .authors, .awards:
             ComingSoonView(tab: selection) { selection = .home }
         }
     }
+}
+
+/// Opening the add-book sheet: each request is a new sheet, with the title from the shelf's empty search.
+struct NewBookRequest: Identifiable {
+    let id = UUID()
+    var title = ""
 }

@@ -41,15 +41,20 @@ final class AddBookModel {
 
     private let api: any QuestAPI
     private let sleep: @Sendable (Duration) async -> Void
+    /// The title the form opened with (from a search with no results); not a change by itself.
+    private let initialTitle: String
     private var previewTask: Task<Void, Never>?
 
     init(
         api: any QuestAPI,
         now: @Sendable () -> Date,
+        title: String = "",
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.api = api
         self.sleep = sleep
+        initialTitle = title.trimmingCharacters(in: .whitespaces)
+        self.title = initialTitle
         let today = now()
         finishedAt = today
         latestDate = today
@@ -76,7 +81,9 @@ final class AddBookModel {
     /// Something was entered: closing asks «Не сохранять книгу?» first (ticket 027).
     var isChanged: Bool {
         let blank = { (text: String) in text.trimmingCharacters(in: .whitespaces).isEmpty }
-        return !blank(title) || !blank(author) || !blank(pages) || genre != .fiction || rating != 4
+        return title
+            .trimmingCharacters(in: .whitespaces) != initialTitle || !blank(author) || !blank(pages) || genre !=
+            .fiction || rating != 4
             || LocalDate.string(from: finishedAt) != LocalDate.string(from: latestDate)
     }
 
