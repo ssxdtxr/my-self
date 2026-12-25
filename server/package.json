@@ -1,0 +1,11 @@
+{
+  "name": "reading-quest-server",
+  "private": true,
+  "type": "module",
+  "description": "Backend of «Книжный квест»: the API of docs/api.md. Node 22, no dependencies.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  }
+}
