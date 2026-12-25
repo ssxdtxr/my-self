@@ -154,4 +154,58 @@ final class ShelfUITests: XCTestCase {
         app.buttons["Сбросить"].tap()
         XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 3))
     }
+
+    @MainActor
+    private func askToDelete(_ app: XCUIApplication, _ title: String) {
+        app.buttons["Полка"].tap()
+        let bin = app.buttons["Удалить «\(title)»"]
+        XCTAssertTrue(bin.waitForExistence(timeout: 5))
+        for _ in 0 ..< 4 where !bin.isHittable {
+            app.swipeUp()
+        }
+        bin.tap()
+    }
+
+    @MainActor
+    func testDeletingAsksThenTakesTheBookOff() {
+        let app = launch()
+        askToDelete(app, "Непобедимый")
+        XCTAssertTrue(app.staticTexts["Убрать «Непобедимый»?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Опыт за книгу пропадёт: −78 XP."].exists)
+        saveScreenshot("shelf-delete")
+
+        app.buttons["Отмена"].tap()
+        XCTAssertTrue(app.buttons["Удалить «Непобедимый»"].exists, "the book stays")
+
+        app.buttons["Удалить «Непобедимый»"].tap()
+        app.buttons["Убрать"].tap()
+        XCTAssertTrue(app.buttons["Удалить «Непобедимый»"].waitForNonExistence(timeout: 3))
+        app.swipeDown()
+        app.swipeDown()
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "8 книг · ")).firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 3))
+
+        app.buttons["Главная"].tap()
+        let books = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "8 книг")).firstMatch
+        XCTAssertTrue(books.waitForExistence(timeout: 5), "the home recounted")
+    }
+
+    @MainActor
+    func testAFailedDeleteKeepsTheBookWithARetry() {
+        let app = launch(["-fail", "deleteBook", "-failWith", "network", "-failTimes", "1"])
+        askToDelete(app, "Непобедимый")
+        XCTAssertTrue(app.buttons["Убрать"].waitForExistence(timeout: 3))
+        app.buttons["Убрать"].tap()
+        let banner = app.staticTexts["«Непобедимый» осталась на полке"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Нет связи. Проверь интернет."].exists)
+        XCTAssertTrue(app.buttons["Удалить «Непобедимый»"].exists, "the book is back")
+        app.swipeDown()
+        app.swipeDown()
+        saveScreenshot("shelf-delete-failed")
+
+        app.buttons["Повторить"].tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Удалить «Непобедимый»"].exists)
+    }
 }

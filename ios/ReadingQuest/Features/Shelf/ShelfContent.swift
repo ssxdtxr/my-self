@@ -15,6 +15,9 @@ struct ShelfContent: Equatable {
         var xp: String
         var accessibilityLabel: String
         var deleteLabel: String
+        /// «Убрать «Непобедимый»?» and «Опыт за книгу пропадёт: −78 XP.» (board «10»).
+        var deleteQuestion: String
+        var deleteMessage: String
     }
 
     /// «9 книг · 3 104 страницы · жанров: 3»
@@ -22,8 +25,15 @@ struct ShelfContent: Equatable {
     var rows: [Row]
     /// Books on the whole shelf, also when `rows` are search results.
     var total: Int
+    private var books: [Book]
 
     var isEmpty: Bool { rows.isEmpty }
+
+    /// The shelf without one book, recounted, until the server's list comes.
+    func removing(_ id: String) -> ShelfContent {
+        guard books.contains(where: { $0.id == id }) else { return self }
+        return ShelfContent(list: BookList(items: books.filter { $0.id != id }, total: total - 1))
+    }
 
     /// Under the search field: «Найдено 2 из 9 · ищет по названию и автору».
     var foundLine: String { "Найдено \(rows.count) из \(total) · ищет по названию и автору" }
@@ -39,6 +49,7 @@ struct ShelfContent: Equatable {
         ].joined(separator: " · ")
         rows = books.map(Self.row)
         total = list.total
+        self.books = books
     }
 
     private static let pageForms = PluralForms("страница", "страницы", "страниц")
@@ -58,7 +69,9 @@ struct ShelfContent: Equatable {
             accessibilityLabel: "\(book.title), \(book.author). Оценка \(rating) из 5. "
                 + "\(pages), \(book.genre.rawValue.lowercased()), \(Format.dayMonthLong(book.finishedAt)). "
                 + "Плюс \(book.xp) опыта",
-            deleteLabel: "Удалить «\(book.title)»"
+            deleteLabel: "Удалить «\(book.title)»",
+            deleteQuestion: "Убрать «\(book.title)»?",
+            deleteMessage: "Опыт за книгу пропадёт: −\(book.xp) XP."
         )
     }
 }
@@ -74,5 +87,19 @@ struct ShelfEmptySearch: Equatable {
     init(query: String) {
         bookTitle = query.trimmingCharacters(in: .whitespaces)
         message = "На полке нет книг по запросу «\(bookTitle)». Если ты её прочитал, добавь сразу с этим названием."
+    }
+}
+
+/// The banner when a book did not come off the shelf (board «23 · Удаление не сохранилось»).
+struct ShelfDeleteError: Equatable {
+    var title: String
+    var message: String
+    /// The book to delete again on «Повторить».
+    var row: ShelfContent.Row
+
+    init(row: ShelfContent.Row, error: APIError) {
+        self.row = row
+        title = "«\(row.title)» осталась на полке"
+        message = error.code == .network ? "Нет связи. Проверь интернет." : "Сервер не ответил."
     }
 }

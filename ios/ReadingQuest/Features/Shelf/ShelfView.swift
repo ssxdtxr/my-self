@@ -8,7 +8,10 @@ struct ShelfView: View {
     var reload = 0
     /// Opens the add-book form, with a title from an empty search.
     var onAddBook: (String) -> Void = { _ in }
+    /// A book was removed: the home loads the new summary.
+    var onBooksChanged: () -> Void = {}
     @Environment(\.dependencies) private var dependencies
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: ShelfModel?
 
     var body: some View {
@@ -20,7 +23,9 @@ struct ShelfView: View {
                     switch model?.state ?? .loading {
                     case let .loaded(content):
                         if let model {
-                            ShelfBooks(model: model, content: content, onAddBook: onAddBook)
+                            ShelfBooks(
+                                model: model, content: content, onAddBook: onAddBook, onDeleted: onBooksChanged
+                            )
                         }
                     case .loading:
                         ShelfSkeleton()
@@ -31,6 +36,7 @@ struct ShelfView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 24)
+                .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy, value: visibleIDs)
             }
             .onChange(of: scrollToTop) {
                 withAnimation(.snappy) { proxy.scrollTo(Self.top, anchor: .top) }
@@ -52,16 +58,29 @@ struct ShelfView: View {
         }
     }
 
+    /// The cards on screen: a removed one leaves with an animation.
+    @MainActor private var visibleIDs: [String] {
+        (model?.found ?? model?.content)?.rows.map(\.id) ?? []
+    }
+
     private static let top = "shelf-top"
 }
 
 /// The search field and either the whole shelf or what the search found (boards «9», «15»).
+@MainActor
 private struct ShelfBooks: View {
     @Bindable var model: ShelfModel
     let content: ShelfContent
     let onAddBook: (String) -> Void
+    let onDeleted: () -> Void
+    @State private var asking: ShelfContent.Row?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if let error = model.deleteError {
+            DeleteFailedBanner(error: error) { delete { await model.retryDelete() } }
+                .transition(.opacity)
+        }
         ShelfSearchField(query: $model.query)
         if let found = model.found {
             if found.isEmpty {
@@ -90,7 +109,27 @@ private struct ShelfBooks: View {
 
     private func rows(_ rows: [ShelfContent.Row]) -> some View {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            ShelfRow(row: row).cascade(min(index, 6))
+            ShelfRow(row: row) { asking = row }
+                .cascade(min(index, 6))
+                .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
+        }
+        .confirmationDialog(
+            asking?.deleteQuestion ?? "",
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            titleVisibility: .visible,
+            presenting: asking
+        ) { row in
+            Button("Убрать", role: .destructive) { delete { await model.delete(row) } }
+            Button("Отмена", role: .cancel) {}
+        } message: { row in
+            Text(row.deleteMessage)
+        }
+    }
+
+    private func delete(_ run: @escaping @MainActor @Sendable () async -> Bool) {
+        let onDeleted = onDeleted
+        Task { @MainActor in
+            if await run() { onDeleted() }
         }
     }
 }
@@ -152,9 +191,36 @@ private struct ShelfHeader: View {
 /// A book card: cover, title, author, «★★★★☆ 480 стр. Классика 15 дек.» and «+120».
 struct ShelfRow: View {
     let row: ShelfContent.Row
+    var onDelete: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            info
+            if !typeSize.isAccessibilitySize {
+                // As on the board: «+XP» with the bin under it.
+                VStack(alignment: .trailing, spacing: 2) {
+                    xpChip.accessibilityHidden(true)
+                    trash
+                }
+            }
+        }
+        .padding(12)
+        .glass(cornerRadius: 22)
+    }
+
+    private var trash: some View {
+        Button(action: onDelete) {
+            QuestIconView(icon: .trash, size: 22)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(row.deleteLabel)
+        .padding(.trailing, -8)
+        .padding(.bottom, typeSize.isAccessibilitySize ? 0 : -8)
+    }
+
+    /// Everything but the bin: one phrase for VoiceOver, with «Удалить» in the rotor.
+    private var info: some View {
         HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 14) {
             BookCover(genre: row.genre, initial: row.initial, size: CGSize(width: 54, height: 76))
             VStack(alignment: .leading, spacing: 2) {
@@ -170,15 +236,20 @@ struct ShelfRow: View {
                 .font(.text(12, relativeTo: .caption))
                 .foregroundStyle(Color.muted)
                 .padding(.top, 4)
-                if typeSize.isAccessibilitySize { xpChip.padding(.top, 6) }
+                if typeSize.isAccessibilitySize {
+                    HStack {
+                        xpChip
+                        Spacer()
+                        trash
+                    }
+                    .padding(.top, 6)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !typeSize.isAccessibilitySize { xpChip }
         }
-        .padding(12)
-        .glass(cornerRadius: 22)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.accessibilityLabel)
+        .accessibilityAction(named: "Удалить", onDelete)
     }
 
     private var xpChip: some View {
@@ -213,5 +284,41 @@ private struct ShelfSkeleton: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Загружаем полку")
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// «!», «Непобедимый» осталась на полке», why, and «Повторить» (board «23»).
+private struct DeleteFailedBanner: View {
+    let error: ShelfDeleteError
+    let onRetry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("!")
+                .font(.display(18, relativeTo: .headline))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.danger))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(error.title)
+                    .font(.text(14, relativeTo: .subheadline, weight: .bold))
+                Text(error.message)
+                    .font(.text(12, relativeTo: .footnote))
+                    .foregroundStyle(Color.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            Button("Повторить", action: onRetry)
+                .font(.text(13, relativeTo: .subheadline, weight: .bold))
+                .foregroundStyle(Color.violetDeep)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .glass(cornerRadius: 20, tint: Color(hex: 0xFFE8EE, opacity: 0.85))
+        .onAppear {
+            AccessibilityNotification.Announcement("\(error.title). \(error.message)").post()
+        }
     }
 }

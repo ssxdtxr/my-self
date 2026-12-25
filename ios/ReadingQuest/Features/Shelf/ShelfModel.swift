@@ -59,6 +59,35 @@ final class ShelfModel {
         if !trimmedQuery.isEmpty { await search(trimmedQuery) }
     }
 
+    /// The last delete failed: the book is back with a banner (ticket 030).
+    private(set) var deleteError: ShelfDeleteError?
+
+    /// Takes the book off at once and asks the server. On failure the book comes back and `deleteError` says why;
+    /// a book already gone counts as done. Returns whether the book is off the shelf.
+    func delete(_ row: ShelfContent.Row) async -> Bool {
+        deleteError = nil
+        let before = (state, found)
+        if case let .loaded(content) = state { state = .loaded(content.removing(row.id)) }
+        found = found?.removing(row.id)
+        do {
+            try await api.deleteBook(id: row.id)
+        } catch let error as APIError where error.code == .notFound {
+            // Gone already (another device, a double tap): the shelf is as the reader wanted.
+        } catch {
+            (state, found) = before
+            deleteError = ShelfDeleteError(row: row, error: Self.apiError(error))
+            return false
+        }
+        await refresh()
+        return true
+    }
+
+    /// «Повторить» on the banner.
+    func retryDelete() async -> Bool {
+        guard let row = deleteError?.row else { return false }
+        return await delete(row)
+    }
+
     private func queryChanged() {
         searchTask?.cancel()
         let text = trimmedQuery

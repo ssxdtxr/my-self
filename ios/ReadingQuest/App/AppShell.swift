@@ -87,7 +87,10 @@ struct AppShell: View {
                 startWithExample: startWithExample
             )
         case .shelf:
-            ShelfView(scrollToTop: shelfScrollToTop, reload: shelfReload, onAddBook: addBook)
+            ShelfView(
+                scrollToTop: shelfScrollToTop, reload: shelfReload, onAddBook: addBook,
+                onBooksChanged: { homeReload += 1 }
+            )
         case .authors, .awards:
             ComingSoonView(tab: selection) { selection = .home }
         }
