@@ -4,7 +4,7 @@ OS ?= 17.5
 DESTINATION = platform=iOS Simulator,name=$(SIMULATOR),OS=$(OS)
 DERIVED = build/DerivedData
 
-.PHONY: generate simulator lint format build test check run screenshots ipa clean
+.PHONY: generate simulator lint format build test check integration run screenshots ipa clean
 
 generate:
 	xcodegen generate --quiet
@@ -32,6 +32,18 @@ test: generate simulator
 	  -destination '$(DESTINATION)' -derivedDataPath $(DERIVED) -quiet
 
 check: lint test
+
+# The HTTP client against a real server: starts server/ on a free port with a database in memory.
+PORT ?= 18765
+integration: generate simulator
+	@mkdir -p build/integration
+	@PORT=$(PORT) DATABASE=:memory: node --disable-warning=ExperimentalWarning ../server/src/main.ts \
+	  > build/integration/server.log 2>&1 & echo $$! > build/integration/server.pid
+	@sleep 1
+	@trap 'kill $$(cat build/integration/server.pid)' EXIT; \
+	TEST_RUNNER_RQ_SERVER_URL=http://127.0.0.1:$(PORT) xcodebuild test -project ReadingQuest.xcodeproj \
+	  -scheme ReadingQuest -destination '$(DESTINATION)' -derivedDataPath $(DERIVED) -quiet \
+	  -only-testing:ReadingQuestTests/ServerIntegrationTests
 
 # UI-тесты с сохранением скриншотов экранов в build/screenshots (для сверки с досками).
 screenshots: generate simulator

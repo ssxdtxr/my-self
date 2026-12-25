@@ -99,7 +99,7 @@ final class AddBookModel {
         guard case let .failed(error) = state else { return nil }
         let title = "Книга не сохранилась"
         switch error.code {
-        case .validation, .notFound:
+        case .validation, .notFound, .unauthorized:
             return SaveError(title: title, message: error.message, canRetry: false)
         case .network:
             return SaveError(

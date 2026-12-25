@@ -1,6 +1,6 @@
 # 042: Приложение — лист «Аккаунт» и переключение
 
-Status: ready
+Status: in-progress
 Spec: ../specs/009-backend-accounts.md
 Blocked by: 041
 

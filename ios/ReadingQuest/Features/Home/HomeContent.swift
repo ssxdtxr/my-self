@@ -94,7 +94,11 @@ struct HomeErrorContent: Equatable {
     var hint = "Книги и опыт никуда не делись — они хранятся на сервере."
 
     init(error: APIError) {
-        message = error.code == .network ? "Нет связи. Проверь интернет." : "Сервер не ответил. Попробуй ещё раз."
+        message = switch error.code {
+        case .network: "Нет связи. Проверь интернет."
+        case .unauthorized: error.message
+        default: "Сервер не ответил. Попробуй ещё раз."
+        }
     }
 
     /// The same reasons under another heading (the shelf's «Не удалось открыть полку»).

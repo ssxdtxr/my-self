@@ -12,6 +12,7 @@ The Xcode project is generated from `ios/project.yml` and is not committed.
 ```sh
 cd ios
 make check        # SwiftFormat --lint, SwiftLint --strict, unit and UI tests on the "iPhone 15" simulator
+make integration  # the HTTP client against a real server/ on this Mac (Node 22.18+, database in memory)
 make run          # build, install and launch in the simulator
 make screenshots  # UI tests that save screens to ios/build/screenshots, for comparing with the boards
 make format       # fix formatting and autocorrectable lint issues

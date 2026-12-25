@@ -42,6 +42,9 @@ targets:
           - Inter.ttf
           - Unbounded.ttf
         CFBundleDevelopmentRegion: ru
+        # A server on the home network (http://mac.local:8080) is allowed; anything else needs HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
   ReadingQuestTests:
