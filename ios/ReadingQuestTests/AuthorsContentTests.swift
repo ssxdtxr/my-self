@@ -1,0 +1,80 @@
+@testable import ReadingQuest
+import XCTest
+
+final class AuthorsContentTests: XCTestCase {
+    private func card(_ name: String, _ count: Int) -> AuthorCard {
+        AuthorCard(key: name.lowercased(), name: name, count: count, rarity: Rules.rarity(count: count))
+    }
+
+    func testInitials() {
+        XCTAssertEqual(AuthorsContent.initials("Аркадий и Борис Стругацкие"), "АБ")
+        XCTAssertEqual(AuthorsContent.initials("Станислав Лем"), "СЛ")
+        XCTAssertEqual(AuthorsContent.initials("Габриэль Гарсиа Маркес"), "ГГ")
+        XCTAssertEqual(AuthorsContent.initials("гомер"), "Г")
+        XCTAssertEqual(AuthorsContent.initials("  "), "")
+    }
+
+    func testAnEpicCardAsOnTheBoard() throws {
+        let card = try XCTUnwrap(AuthorsContent(cards: [card("Аркадий и Борис Стругацкие", 3)]).cards.first)
+        XCTAssertEqual(card.initials, "АБ")
+        XCTAssertEqual(card.tone, .epic)
+        XCTAssertEqual(card.rarity, "Эпическая")
+        XCTAssertEqual(card.count, "3 кн.")
+        XCTAssertEqual(card.progress, 0.6, accuracy: 0.001)
+        XCTAssertEqual(card.next, "До «Легендарная»: ещё 2 кн.")
+        XCTAssertEqual(
+            card.accessibilityLabel,
+            "Аркадий и Борис Стругацкие. Эпическая карточка, 3 книги. До «Легендарная» ещё 2 книги"
+        )
+    }
+
+    func testACommonCardSpeaksInTheSingular() throws {
+        let card = try XCTUnwrap(AuthorsContent(cards: [card("Михаил Булгаков", 1)]).cards.first)
+        XCTAssertEqual(card.next, "До «Редкая»: ещё 1 кн.")
+        XCTAssertEqual(card.accessibilityLabel, "Михаил Булгаков. Обычная карточка, 1 книга. До «Редкая» ещё 1 книга")
+    }
+
+    func testALegendaryCardHasNothingLeft() throws {
+        let card = try XCTUnwrap(AuthorsContent(cards: [card("Лев Толстой", 5)]).cards.first)
+        XCTAssertEqual(card.tone, .legendary)
+        XCTAssertEqual(card.progress, 1)
+        XCTAssertEqual(card.next, "Высшая редкость")
+        XCTAssertEqual(card.accessibilityLabel, "Лев Толстой. Легендарная карточка, 5 книг. Высшая редкость")
+    }
+
+    func testTheSubtitle() {
+        XCTAssertEqual(
+            AuthorsContent.subtitle,
+            "Каждая новая книга автора повышает редкость карточки: 2 — редкая, 3 — эпическая, 5 — легендарная."
+        )
+    }
+}
+
+final class AuthorsModelTests: XCTestCase {
+    @MainActor
+    func testLoadsTheDemoCollectionInTheServersOrder() async throws {
+        let model = AuthorsModel(api: testServer())
+        XCTAssertEqual(model.state, .loading)
+        await model.load()
+        let content = try XCTUnwrap(model.content)
+        XCTAssertEqual(content.cards.first?.name, "Аркадий и Борис Стругацкие")
+        XCTAssertEqual(content.cards.first?.rarity, "Эпическая")
+        XCTAssertEqual(content.cards.count, 6)
+    }
+
+    @MainActor
+    func testAFailureIsKeptAndARefreshKeepsTheCards() async {
+        let failing = AuthorsModel(api: testServer(fail: [.listAuthors], failWith: .network))
+        await failing.load()
+        XCTAssertEqual(failing.state, .failed(APIError(code: .network, message: "Нет соединения с сервером")))
+
+        var config = MockConfig(scenario: .demo, latency: 0, fail: [.listAuthors], failWith: .network, persist: false)
+        config.failAfter = 1
+        let model = AuthorsModel(api: MockQuestServer(config: config, now: { testNow }, storage: nil))
+        await model.load()
+        let before = model.content
+        XCTAssertNotNil(before)
+        await model.refresh()
+        XCTAssertEqual(model.content, before)
+    }
+}

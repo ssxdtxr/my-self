@@ -28,7 +28,7 @@ final class ShellUITests: XCTestCase {
     @MainActor
     func testSectionPlaceholdersReturnHome() {
         let app = launch()
-        for section in ["Авторы", "Награды"] {
+        for section in ["Награды"] {
             app.buttons[section].tap()
             XCTAssertTrue(app.staticTexts[section].waitForExistence(timeout: 2))
             XCTAssertTrue(app.staticTexts["Скоро здесь появится"].exists)
