@@ -2,8 +2,9 @@
 
 A gamified reading log for iPhone: the reader records finished books and authors, earns XP, levels, weekly quests,
 a weekly streak, author rarity and achievements. Native SwiftUI app in `ios/`, light "liquid glass" look.
-The design source of truth is the canvas artifact (see `docs/design.md`). The backend does not exist yet: the app
-runs against an in-app mock server that implements the API contract (`docs/api.md`).
+The design source of truth is the canvas artifact (see `docs/design.md`). Without an account the app runs against
+an in-app mock server; signed in, against the Node server in `server/` (`docs/server.md`). Both implement the API
+contract (`docs/api.md`) with the same rules.
 
 Reply to the user in Russian. Code, comments and commit messages are in English; UI copy is in Russian.
 
@@ -34,8 +35,9 @@ SwiftUI, iOS 17+, iPhone, portrait, light theme. Swift 5.10 with strict concurre
   `Core/Format` — Russian numbers, plurals, dates.
 - `DesignSystem/` — tokens, fonts, glass, background, icons, shared views.
 
-Game rules (XP, quests, streak, rarity, achievements) belong to the server. They live in `Core/Mock/Rules.swift`;
-UI code never recomputes them — it shows what the API returns.
+Game rules (XP, quests, streak, rarity, achievements) belong to the server. They live in `Core/Mock/Rules.swift`
+and, ported line for line, in `server/src/rules.ts`; both are pinned to the same reference summaries. UI code never
+recomputes them — it shows what the API returns.
 
 ## Rules
 

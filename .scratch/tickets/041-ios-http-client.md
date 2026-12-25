@@ -1,6 +1,6 @@
 # 041: Приложение — HTTP-клиент и сессия
 
-Status: ready
+Status: in-progress
 Spec: ../specs/009-backend-accounts.md
 Blocked by: 040
 

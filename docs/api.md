@@ -1,10 +1,11 @@
 # API contract
 
-The app talks to its backend through `QuestAPI` (`ios/ReadingQuest/Core/API`). Today it is implemented by the
-in-app mock server (`ios/ReadingQuest/Core/Mock`); a real backend must serve the same JSON shapes under `/api`.
+The app talks to its backend through `QuestAPI` (`ios/ReadingQuest/Core/API`). Two implementations: the in-app
+mock server (`ios/ReadingQuest/Core/Mock`, without an account) and the HTTP client of the real server
+(`server/`, `docs/server.md`), which serves the same JSON shapes under `/api`.
 Dates are local `YYYY-MM-DD` strings, ids are strings, field names are as below.
 
-| Operation          | HTTP (proposed)           | Returns                                                                                                     | In Swift |
+| Operation          | HTTP           | Returns                                                                                                     | In Swift |
 | ------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------- | -------- |
 | `getSummary`       | `GET /api/summary`        | `Summary` — level, XP, counters, streak, last 8 weeks, this week's quests, 3 newest books, quest reset date | yes      |
 | `loadExample`      | `POST /api/example`       | `Summary` — after replacing all the reader's books with the example shelf (9 books)                         | yes      |
@@ -22,7 +23,27 @@ server stores it; a client never computes it. `NewBook` has neither `id` nor `xp
 XP worked out as if added in reading order); the reader removes them by deleting.
 
 Errors throw `APIError { code, message }`; `code` is one of `network`, `unavailable`, `validation`, `not_found`,
-`server`. `message` is Russian and may be shown to the user.
+`server`, `unauthorized`. `message` is Russian and may be shown to the user. Over HTTP an error is the JSON body
+`{ code, message }` with status 400 `validation`, 401 `unauthorized`, 404 `not_found`, 503 `unavailable`,
+500 `server`; `network` is the client's own (no connection).
+
+## Accounts and HTTP
+
+Every operation above needs `Authorization: Bearer <token>`; without a valid one: 401 `unauthorized`
+«Войди в аккаунт заново». The client sends `X-Local-Date: YYYY-MM-DD`, the reader's today: the server trusts it
+within a day of its own UTC date (weeks, quests and «Дата не может быть в будущем» follow the reader's day).
+
+| Operation  | HTTP                      | Body / returns                                                                       |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| `health`   | `GET /api/health`         | `{ ok: true }`, no token                                                             |
+| `register` | `POST /api/auth/register` | `{ name, password }` → 201 `{ token, name }`                                         |
+| `login`    | `POST /api/auth/login`    | `{ name, password }` → `{ token, name }` (the name as registered)                    |
+| `logout`   | `POST /api/auth/logout`   | 204, the token stops working                                                         |
+| `me`       | `GET /api/auth/me`        | `{ name }`                                                                           |
+
+Names are 3–32 letters, digits, `_` and `-`, unique whatever the case. Errors: `validation` «Имя: от 3 до 32
+символов — буквы, цифры, _ и -» · «Пароль: не короче 8 символов» · «Это имя уже занято»; `unauthorized` «Неверное
+имя или пароль»; after five failures in a row `unavailable` «Слишком много попыток. Подожди минуту».
 
 ## Shapes
 
