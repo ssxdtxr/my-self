@@ -14,6 +14,9 @@ struct AppShell: View {
     @State private var authorsScrollToTop = 0
     /// Bumped when the books changed: the collection loads its cards again.
     @State private var authorsReload = 0
+    @State private var awardsScrollToTop = 0
+    /// Bumped when the books changed: the medals load again.
+    @State private var awardsReload = 0
     /// The reward card over the screen after a book was saved.
     @State private var reward: RewardContent?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,6 +40,7 @@ struct AppShell: View {
                     homeReload += 1
                     shelfReload += 1
                     authorsReload += 1
+                    awardsReload += 1
                     showReward(RewardContent(result.reward))
                 }
             }
@@ -78,7 +82,7 @@ struct AppShell: View {
         case .home: homeScrollToTop += 1
         case .shelf: shelfScrollToTop += 1
         case .authors: authorsScrollToTop += 1
-        case .awards: break
+        case .awards: awardsScrollToTop += 1
         }
     }
 
@@ -97,12 +101,13 @@ struct AppShell: View {
                 onBooksChanged: {
                     homeReload += 1
                     authorsReload += 1
+                    awardsReload += 1
                 }
             )
         case .authors:
             AuthorsView(scrollToTop: authorsScrollToTop, reload: authorsReload, onAddBook: { addBook() })
         case .awards:
-            ComingSoonView(tab: selection) { selection = .home }
+            AwardsView(scrollToTop: awardsScrollToTop, reload: awardsReload, onAddBook: { addBook() })
         }
     }
 }
