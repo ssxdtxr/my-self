@@ -2,6 +2,19 @@ import SwiftUI
 
 /// Colours of an author card's rarity (boards «3» and «16»).
 extension RarityTone {
+    /// The clay gem in the card's corner.
+    var icon: QuestIcon {
+        switch self {
+        case .common: .rarityCommon
+        case .rare: .rarityRare
+        case .epic: .rarityEpic
+        case .legendary: .rarityLegendary
+        }
+    }
+
+    /// A light runs round the border of rare cards and up.
+    var hasFoil: Bool { self != .common }
+
     /// The ring, the rarity line and the progress bar.
     var ink: Color {
         switch self {

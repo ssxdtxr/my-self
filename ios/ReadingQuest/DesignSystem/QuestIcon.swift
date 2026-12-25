@@ -18,6 +18,10 @@ enum QuestIcon: String, CaseIterable {
     case medalHeavyweight = "medal-heavyweight"
     case medalStreak = "medal-streak"
     case medalLegend = "medal-legend"
+    case rarityCommon = "rarity-common"
+    case rarityRare = "rarity-rare"
+    case rarityEpic = "rarity-epic"
+    case rarityLegendary = "rarity-legendary"
 
     static let largeDetailFrom: CGFloat = 32
 

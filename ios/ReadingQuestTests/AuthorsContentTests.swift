@@ -78,3 +78,26 @@ final class AuthorsModelTests: XCTestCase {
         XCTAssertEqual(model.content, before)
     }
 }
+
+final class RarityStyleTests: XCTestCase {
+    func testEachToneHasItsBadge() {
+        XCTAssertEqual(RarityTone.common.icon, .rarityCommon)
+        XCTAssertEqual(RarityTone.rare.icon, .rarityRare)
+        XCTAssertEqual(RarityTone.epic.icon, .rarityEpic)
+        XCTAssertEqual(RarityTone.legendary.icon, .rarityLegendary)
+    }
+
+    func testOnlyRareAndAboveShine() {
+        XCTAssertFalse(RarityTone.common.hasFoil)
+        XCTAssertTrue(RarityTone.rare.hasFoil)
+        XCTAssertTrue(RarityTone.epic.hasFoil)
+        XCTAssertTrue(RarityTone.legendary.hasFoil)
+    }
+
+    func testTheCardsFlipInOneAfterAnother() {
+        XCTAssertEqual(AuthorCardMotion.delay(index: 0), 0, accuracy: 0.001)
+        XCTAssertEqual(AuthorCardMotion.delay(index: 3), 0.165, accuracy: 0.001)
+        XCTAssertEqual(AuthorCardMotion.monogramDelay(index: 0), 0.45, accuracy: 0.001)
+        XCTAssertEqual(AuthorCardMotion.foilTurn, 3.2)
+    }
+}

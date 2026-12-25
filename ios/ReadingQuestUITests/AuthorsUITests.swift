@@ -94,4 +94,14 @@ final class AuthorsUITests: XCTestCase {
         }
         XCTAssertTrue(header.isHittable)
     }
+
+    @MainActor
+    func testTheCardsFlipIn() {
+        let app = launch()
+        app.buttons["Авторы"].tap()
+        XCTAssertTrue(app.staticTexts["Коллекция авторов"].waitForExistence(timeout: 5))
+        usleep(150_000)
+        saveScreenshot("authors-flip")
+        XCTAssertTrue(element(app, beginning: "Аркадий и Борис Стругацкие").waitForExistence(timeout: 5))
+    }
 }

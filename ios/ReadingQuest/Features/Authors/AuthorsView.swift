@@ -90,7 +90,7 @@ struct AuthorCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            monogram
+            monogram.modifier(SpringIn(index: index))
             Text(card.name)
                 .font(.text(14, relativeTo: .subheadline, weight: .bold))
                 .lineLimit(typeSize.isAccessibilitySize ? 6 : 2, reservesSpace: !typeSize.isAccessibilitySize)
@@ -119,7 +119,15 @@ struct AuthorCardView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(card.tone.ink.opacity(card.tone == .common ? 0.35 : 0.8), lineWidth: 1.5)
         }
+        .overlay {
+            if card.tone.hasFoil { FoilBorder(color: card.tone.ink, cornerRadius: 24) }
+        }
+        .overlay(alignment: .topTrailing) {
+            QuestIconView(icon: card.tone.icon, size: 34)
+                .padding(12)
+        }
         .shadow(color: card.tone.glow, radius: 14, y: 10)
+        .modifier(FlipIn(index: index))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(card.accessibilityLabel)
     }
