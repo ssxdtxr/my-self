@@ -104,4 +104,49 @@ final class AuthorsUITests: XCTestCase {
         saveScreenshot("authors-flip")
         XCTAssertTrue(element(app, beginning: "Аркадий и Борис Стругацкие").waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheEmptyCollectionAsOnTheBoard() {
+        let app = launch(scenario: "empty")
+        app.buttons["Авторы"].tap()
+        XCTAssertTrue(app.staticTexts["Коллекция ждёт первую карточку"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Новый автор сразу приносит +40 XP бонусом."].exists)
+        for item in [
+            "Обычная: 1 книга автора",
+            "Редкая: 2 книги автора",
+            "Эпическая: 3 книги автора",
+            "Легендарная: 5 книг автора",
+        ] {
+            XCTAssertTrue(app.descendants(matching: .any)[item].exists, item)
+        }
+        saveScreenshot("authors-empty")
+
+        app.buttons["Добавить книгу"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
+        dismissKeyboardTip(app)
+        let title = app.textFields["Название книги"]
+        title.tap()
+        title.typeText("Дюна\n")
+        app.typeText("Фрэнк Герберт\n")
+        app.typeText("688")
+        app.buttons["Готово"].tap()
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Поставить на полку ·")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        save.tap()
+        XCTAssertTrue(element(app, beginning: "Фрэнк Герберт. Обычная карточка, 1 книга.").waitForExistence(timeout: 6))
+        XCTAssertFalse(app.staticTexts["Коллекция ждёт первую карточку"].exists)
+    }
+
+    @MainActor
+    func testALoadErrorWithARetry() {
+        let app = launch(["-fail", "listAuthors", "-failWith", "network", "-failTimes", "1"])
+        app.buttons["Авторы"].tap()
+        XCTAssertTrue(app.staticTexts["Не удалось открыть коллекцию"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Коллекция авторов"].exists)
+        XCTAssertTrue(app.staticTexts["Нет связи. Проверь интернет."].exists)
+        XCTAssertTrue(app.staticTexts["Книги никуда не делись — они хранятся на сервере."].exists)
+        saveScreenshot("authors-error")
+        app.buttons["Повторить"].tap()
+        XCTAssertTrue(element(app, beginning: "Аркадий и Борис Стругацкие").waitForExistence(timeout: 5))
+    }
 }

@@ -101,3 +101,56 @@ final class RarityStyleTests: XCTestCase {
         XCTAssertEqual(AuthorCardMotion.foilTurn, 3.2)
     }
 }
+
+final class AuthorsEmptyTests: XCTestCase {
+    func testTheEmptyCollectionAsOnTheBoard() {
+        let notice = AuthorsContent.emptyNotice
+        XCTAssertEqual(notice.title, "Коллекция ждёт первую карточку")
+        XCTAssertEqual(
+            notice.message,
+            "Карточка автора появится вместе с первой его книгой. Дальше она растёт сама, книга за книгой."
+        )
+        XCTAssertEqual(notice.action, "Добавить книгу")
+        XCTAssertNil(notice.secondaryAction)
+        XCTAssertEqual(notice.hint, "Новый автор сразу приносит +40 XP бонусом.")
+    }
+
+    func testTheRarityLegend() {
+        XCTAssertEqual(AuthorsContent.legend.map(\.name), ["Обычная", "Редкая", "Эпическая", "Легендарная"])
+        XCTAssertEqual(
+            AuthorsContent.legend.map(\.books),
+            ["1 книга автора", "2 книги автора", "3 книги автора", "5 книг автора"]
+        )
+        XCTAssertEqual(AuthorsContent.legend.map(\.tone), [.common, .rare, .epic, .legendary])
+    }
+
+    func testTheLoadErrorTexts() {
+        let network = AuthorsContent.loadError(APIError(code: .network, message: ""))
+        XCTAssertEqual(network.title, "Не удалось открыть коллекцию")
+        XCTAssertEqual(network.message, "Нет связи. Проверь интернет.")
+        XCTAssertEqual(network.hint, "Книги никуда не делись — они хранятся на сервере.")
+        XCTAssertEqual(
+            AuthorsContent.loadError(APIError(code: .server, message: "")).message,
+            "Сервер не ответил. Попробуй ещё раз."
+        )
+    }
+
+    @MainActor
+    func testAnEmptyShelfHasNoCards() async {
+        let model = AuthorsModel(api: testServer(scenario: .empty))
+        await model.load()
+        XCTAssertEqual(model.content?.isEmpty, true)
+    }
+
+    @MainActor
+    func testRetryAfterAFailedLoad() async {
+        var config = MockConfig(scenario: .demo, latency: 0, fail: [.listAuthors], failWith: .network, persist: false)
+        config.failTimes = 1
+        let model = AuthorsModel(api: MockQuestServer(config: config, now: { testNow }, storage: nil))
+        await model.load()
+        guard case .failed = model.state else { return XCTFail("ожидалась ошибка") }
+        await model.retry()
+        XCTAssertEqual(model.content?.cards.count, 6)
+        XCTAssertFalse(model.isRetrying)
+    }
+}

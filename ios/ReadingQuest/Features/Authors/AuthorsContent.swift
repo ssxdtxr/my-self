@@ -63,3 +63,34 @@ struct AuthorsContent: Equatable {
         )
     }
 }
+
+extension AuthorsContent {
+    /// A rarity in the empty collection's legend (board «16»).
+    struct LegendItem: Equatable {
+        var name: String
+        var books: String
+        var tone: RarityTone
+    }
+
+    static let emptyNotice = HomeContent.Notice(
+        title: "Коллекция ждёт первую карточку",
+        message: "Карточка автора появится вместе с первой его книгой. Дальше она растёт сама, книга за книгой.",
+        action: "Добавить книгу",
+        secondaryAction: nil,
+        hint: "Новый автор сразу приносит +\(Rules.newAuthorBonus) XP бонусом."
+    )
+
+    static let legend = [
+        LegendItem(name: "Обычная", books: "1 книга автора", tone: .common),
+        LegendItem(name: "Редкая", books: "2 книги автора", tone: .rare),
+        LegendItem(name: "Эпическая", books: "3 книги автора", tone: .epic),
+        LegendItem(name: "Легендарная", books: "5 книг автора", tone: .legendary),
+    ]
+
+    static func loadError(_ error: APIError) -> HomeErrorContent {
+        HomeErrorContent(
+            error: error, title: "Не удалось открыть коллекцию",
+            hint: "Книги никуда не делись — они хранятся на сервере."
+        )
+    }
+}

@@ -6,6 +6,8 @@ struct AuthorsView: View {
     var scrollToTop = 0
     /// Changes when a book was added or removed: load the cards again, keeping them on screen meanwhile.
     var reload = 0
+    /// Opens the add-book form (the empty collection's button).
+    var onAddBook: () -> Void = {}
     @Environment(\.dependencies) private var dependencies
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var model: AuthorsModel?
@@ -16,6 +18,9 @@ struct AuthorsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     AuthorsHeader().id(Self.top)
                     switch model?.state ?? .loading {
+                    case let .loaded(content) where content.isEmpty:
+                        NoticeCard(notice: AuthorsContent.emptyNotice, icon: .authors, onAction: onAddBook)
+                        RarityLegend(columns: typeSize.isAccessibilitySize ? 1 : 2)
                     case let .loaded(content):
                         grid {
                             ForEach(Array(content.cards.enumerated()), id: \.element.id) { index, card in
@@ -29,8 +34,12 @@ struct AuthorsView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Загружаем коллекцию")
                         .accessibilityAddTraits(.updatesFrequently)
-                    case .failed:
-                        EmptyView() // ticket 034
+                    case let .failed(error):
+                        HomeErrorView(
+                            content: AuthorsContent.loadError(error),
+                            isRetrying: model?.isRetrying ?? false,
+                            onRetry: { Task { await model?.retry() } }
+                        )
                     }
                 }
                 .padding(.horizontal, 16)
@@ -180,5 +189,41 @@ private struct AuthorCardSkeleton: View {
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(cornerRadius: 24)
+    }
+}
+
+/// Four dashed «empty» cards: which rarity comes with how many books (board «16»).
+private struct RarityLegend: View {
+    let columns: Int
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: columns), spacing: 12) {
+            ForEach(AuthorsContent.legend, id: \.name) { item in
+                VStack(alignment: .leading) {
+                    Circle()
+                        .fill(Color.ink.opacity(0.05))
+                        .frame(width: 56, height: 56)
+                    Spacer(minLength: 12)
+                    Text(item.name.uppercased())
+                        .font(.text(11, relativeTo: .caption2, weight: .bold))
+                        .tracking(0.6)
+                        .foregroundStyle(item.tone == .common ? Color.muted : item.tone.ink)
+                    Text(item.books)
+                        .font(.text(12, relativeTo: .caption))
+                        .foregroundStyle(Color.muted)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .strokeBorder(Color.ink.opacity(0.12), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(item.name): \(item.books)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Уровни редкости карточек")
     }
 }

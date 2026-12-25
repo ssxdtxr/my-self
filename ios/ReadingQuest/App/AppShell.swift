@@ -100,7 +100,7 @@ struct AppShell: View {
                 }
             )
         case .authors:
-            AuthorsView(scrollToTop: authorsScrollToTop, reload: authorsReload)
+            AuthorsView(scrollToTop: authorsScrollToTop, reload: authorsReload, onAddBook: { addBook() })
         case .awards:
             ComingSoonView(tab: selection) { selection = .home }
         }
