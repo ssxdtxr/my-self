@@ -93,9 +93,9 @@ private struct Glint: View {
             let width = geometry.size.width
             LinearGradient(
                 stops: [
-                    .init(color: .white.opacity(0), location: 0.42),
-                    .init(color: .white.opacity(0.9), location: 0.5),
-                    .init(color: .white.opacity(0), location: 0.58),
+                    .init(color: .white.opacity(0), location: 0.4),
+                    .init(color: .white.opacity(0.75), location: 0.5),
+                    .init(color: .white.opacity(0), location: 0.6),
                 ],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )

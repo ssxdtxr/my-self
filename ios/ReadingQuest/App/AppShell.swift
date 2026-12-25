@@ -19,6 +19,8 @@ struct AppShell: View {
     @State private var awardsReload = 0
     /// The reward card over the screen after a book was saved.
     @State private var reward: RewardContent?
+    /// The keyboard is up: the tab bar hides under it instead of riding on top.
+    @State private var keyboardShown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let startWithExample: Bool
 
@@ -33,7 +35,16 @@ struct AppShell: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { OrbBackground() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                TabBar(selection: $selection, onReselect: reselect) { addBook() }
+                // Under the add-book sheet the bar stays: changing the shell then loses the sheet's keyboard toolbar.
+                if !keyboardShown || newBook != nil {
+                    TabBar(selection: $selection, onReselect: reselect) { addBook() }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                if newBook == nil { keyboardShown = true }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardShown = false
             }
             .sheet(item: $newBook) { request in
                 AddBookSheet(title: request.title) { result in

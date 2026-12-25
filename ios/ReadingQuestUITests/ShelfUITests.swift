@@ -248,4 +248,23 @@ final class ShelfUITests: XCTestCase {
         app.buttons["Повторить"].tap()
         XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheTabBarHidesUnderTheKeyboard() {
+        let app = launch()
+        app.buttons["Полка"].tap()
+        let field = app.textFields["Поиск по полке"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let home = app.buttons["Главная"]
+        XCTAssertTrue(home.isHittable)
+        field.tap()
+        dismissKeyboardTip(app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        let hidden = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: home)
+        wait(for: [hidden], timeout: 3)
+        saveScreenshot("shelf-keyboard")
+        field.typeText("\n")
+        let back = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: home)
+        wait(for: [back], timeout: 3)
+    }
 }
