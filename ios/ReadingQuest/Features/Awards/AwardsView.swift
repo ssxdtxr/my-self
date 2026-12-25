@@ -21,7 +21,7 @@ struct AwardsView: View {
                     case let .loaded(content):
                         grid {
                             ForEach(Array(content.medals.enumerated()), id: \.element.id) { index, medal in
-                                MedalCard(medal: medal, index: index)
+                                MedalCard(medal: medal, index: index).cascade(min(index, 6))
                             }
                         }
                     case .loading:
@@ -149,6 +149,22 @@ struct MedalBadge: View {
                     )
             )
             .opacity(medal.unlocked ? 1 : 0.6)
+            .modifier(LockedMotionIfNeeded(locked: !medal.unlocked, index: index))
+            .modifier(CoinIn(index: index))
+    }
+}
+
+/// Only locked medals swing and glint.
+private struct LockedMotionIfNeeded: ViewModifier {
+    let locked: Bool
+    let index: Int
+
+    func body(content: Content) -> some View {
+        if locked {
+            content.modifier(LockedMedalMotion(index: index))
+        } else {
+            content
+        }
     }
 }
 

@@ -107,3 +107,28 @@ final class AwardsModelTests: XCTestCase {
         XCTAssertFalse(retrying.isRetrying)
     }
 }
+
+final class MedalMotionTests: XCTestCase {
+    func testTimings() {
+        XCTAssertEqual(MedalMotion.period, 3.4)
+        XCTAssertEqual(MedalMotion.offset(index: 0), 1, accuracy: 0.001)
+        XCTAssertEqual(MedalMotion.offset(index: 2), 1.5, accuracy: 0.001)
+        XCTAssertEqual(MedalMotion.badgeDelay(index: 0), 0.3, accuracy: 0.001)
+        XCTAssertEqual(MedalMotion.badgeDelay(index: 2), 0.4, accuracy: 0.001)
+    }
+
+    func testTheGlintAndSwingComeAtTheEndOfEachPeriod() {
+        XCTAssertNil(MedalMotion.phase(time: 0.5, index: 0), "still before its start")
+        XCTAssertNil(MedalMotion.phase(time: 1.2, index: 0), "still for the first three quarters")
+        let phase = MedalMotion.phase(time: 1 + 3.4 * 0.875, index: 0)
+        XCTAssertEqual(phase ?? -1, 0.5, accuracy: 0.001, "halfway through the active quarter")
+        XCTAssertNotNil(MedalMotion.phase(time: 1 + 3.4 + 3.4 * 0.8, index: 0), "it repeats")
+    }
+
+    func testTheSwingAsOnTheBoard() {
+        XCTAssertEqual(MedalMotion.swing(phase: 0), 0, accuracy: 0.01)
+        XCTAssertEqual(MedalMotion.swing(phase: 0.44), 14, accuracy: 0.5) // 86 % of the period
+        XCTAssertEqual(MedalMotion.swing(phase: 0.68), -9, accuracy: 0.5) // 92 %
+        XCTAssertEqual(MedalMotion.swing(phase: 1), 0, accuracy: 0.01)
+    }
+}
