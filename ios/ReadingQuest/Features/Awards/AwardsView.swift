@@ -16,12 +16,19 @@ struct AwardsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    AwardsHeader(subtitle: model?.content?.opened).id(Self.top)
+                    AwardsHeader(subtitle: subtitle).id(Self.top)
                     switch model?.state ?? .loading {
                     case let .loaded(content):
+                        if content.noneOpened {
+                            NoticeCard(notice: AwardsContent.emptyNotice, icon: .awards, onAction: onAddBook)
+                        }
                         grid {
                             ForEach(Array(content.medals.enumerated()), id: \.element.id) { index, medal in
-                                MedalCard(medal: medal, index: index).cascade(min(index, 6))
+                                MedalCard(
+                                    medal: medal, index: index, closest: medal.id == content.closest,
+                                    accessibilityLabel: content.accessibilityLabel(for: medal)
+                                )
+                                .cascade(min(index, 6))
                             }
                         }
                     case .loading:
@@ -31,8 +38,12 @@ struct AwardsView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Загружаем достижения")
                         .accessibilityAddTraits(.updatesFrequently)
-                    case .failed:
-                        EmptyView() // ticket 037
+                    case let .failed(error):
+                        HomeErrorView(
+                            content: AwardsContent.loadError(error),
+                            isRetrying: model?.isRetrying ?? false,
+                            onRetry: { Task { await model?.retry() } }
+                        )
                     }
                 }
                 .padding(.horizontal, 16)
@@ -61,6 +72,12 @@ struct AwardsView: View {
             spacing: 12,
             content: content
         )
+    }
+
+    /// «Открыто 6 из 9», or the promise of the first medal.
+    @MainActor private var subtitle: String? {
+        guard let content = model?.content else { return nil }
+        return content.noneOpened ? AwardsContent.emptySubtitle : content.opened
     }
 
     private static let top = "awards-top"
@@ -92,10 +109,19 @@ struct MedalCard: View {
     let medal: AwardsContent.Medal
     let index: Int
     var closest = false
+    var accessibilityLabel: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 8) {
+            if closest {
+                Text("Ближе всего")
+                    .font(.text(11, relativeTo: .caption2, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Color.violet))
+            }
             MedalBadge(medal: medal, index: index)
             Group {
                 Text(medal.name)
@@ -116,8 +142,15 @@ struct MedalCard: View {
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
         .glass(cornerRadius: 24)
+        .overlay {
+            if closest {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(Color.violet.opacity(0.35), lineWidth: 2)
+            }
+        }
+        .shadow(color: closest ? Color.violet.opacity(0.18) : .clear, radius: 14, y: 10)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(medal.accessibilityLabel)
+        .accessibilityLabel(accessibilityLabel ?? medal.accessibilityLabel)
     }
 }
 

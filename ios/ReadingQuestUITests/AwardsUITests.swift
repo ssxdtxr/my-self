@@ -82,4 +82,44 @@ final class AwardsUITests: XCTestCase {
         }
         XCTAssertTrue(header.isHittable)
     }
+
+    @MainActor
+    func testNoMedalsAsOnTheBoard() {
+        let app = launch(scenario: "empty")
+        app.buttons["Награды"].tap()
+        XCTAssertTrue(app.staticTexts["Первая медаль — за первую книгу"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Пока ни одной — но первая совсем рядом"].exists)
+        XCTAssertTrue(element(app, "Ближе всего. Первая страница. Добавь первую книгу. Пока нет: 0 из 1").exists)
+        XCTAssertTrue(element(app, "Книжный червь. Прочитай 10 книг. Пока нет: 0 из 10").exists)
+        saveScreenshot("awards-empty")
+
+        app.buttons["Добавить книгу"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
+        dismissKeyboardTip(app)
+        let title = app.textFields["Название книги"]
+        title.tap()
+        title.typeText("Дюна\n")
+        app.typeText("Фрэнк Герберт\n")
+        app.typeText("688")
+        app.buttons["Готово"].tap()
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Поставить на полку ·")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Открыто 2 из 9"].waitForExistence(timeout: 6), "first page and heavyweight")
+        XCTAssertTrue(element(app, "Первая страница. Добавь первую книгу. Получено").exists)
+        XCTAssertFalse(app.staticTexts["Первая медаль — за первую книгу"].exists)
+    }
+
+    @MainActor
+    func testALoadErrorWithARetry() {
+        let app = launch(["-fail", "listAchievements", "-failWith", "network", "-failTimes", "1"])
+        app.buttons["Награды"].tap()
+        XCTAssertTrue(app.staticTexts["Не удалось открыть достижения"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Достижения"].exists)
+        XCTAssertTrue(app.staticTexts["Нет связи. Проверь интернет."].exists)
+        XCTAssertTrue(app.staticTexts["Книги никуда не делись — они хранятся на сервере."].exists)
+        saveScreenshot("awards-error")
+        app.buttons["Повторить"].tap()
+        XCTAssertTrue(app.staticTexts["Открыто 6 из 9"].waitForExistence(timeout: 5))
+    }
 }

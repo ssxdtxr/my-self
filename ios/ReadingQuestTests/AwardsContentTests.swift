@@ -132,3 +132,78 @@ final class MedalMotionTests: XCTestCase {
         XCTAssertEqual(MedalMotion.swing(phase: 1), 0, accuracy: 0.01)
     }
 }
+
+final class AwardsEmptyTests: XCTestCase {
+    private func achievement(_ id: AchievementID, _ current: Int, _ goal: Int) -> Achievement {
+        Achievement(
+            id: id,
+            name: "Имя",
+            description: "Описание",
+            current: current,
+            goal: goal,
+            unlocked: current >= goal
+        )
+    }
+
+    func testTheEmptyStateTexts() {
+        XCTAssertEqual(AwardsContent.emptySubtitle, "Пока ни одной — но первая совсем рядом")
+        let notice = AwardsContent.emptyNotice
+        XCTAssertEqual(notice.title, "Первая медаль — за первую книгу")
+        XCTAssertEqual(
+            notice.message,
+            "Добавь любую прочитанную книгу, и «Первая страница» откроется сразу. "
+                + "Остальные медали ниже, у каждой видно, сколько осталось."
+        )
+        XCTAssertEqual(notice.action, "Добавить книгу")
+        XCTAssertNil(notice.secondaryAction)
+    }
+
+    func testTheClosestMedal() {
+        let none = AwardsContent(achievements: [
+            achievement(.first, 0, 1), achievement(.worm, 0, 10), achievement(.collector, 0, 5),
+        ])
+        XCTAssertTrue(none.noneOpened)
+        XCTAssertEqual(none.closest, .first, "a tie: the first in order")
+        let some = AwardsContent(achievements: [
+            achievement(.worm, 3, 10), achievement(.loyal, 2, 3), achievement(.omnivore, 1, 4),
+        ])
+        XCTAssertEqual(some.closest, .loyal)
+    }
+
+    func testTheClosestMedalSaysSo() throws {
+        let content = AwardsContent(achievements: [
+            Achievement(
+                id: .first,
+                name: "Первая страница",
+                description: "Добавь первую книгу",
+                current: 0,
+                goal: 1,
+                unlocked: false
+            ),
+        ])
+        let medal = try XCTUnwrap(content.medals.first)
+        XCTAssertEqual(
+            content.accessibilityLabel(for: medal),
+            "Ближе всего. Первая страница. Добавь первую книгу. Пока нет: 0 из 1"
+        )
+    }
+
+    func testTheLoadErrorTexts() {
+        let network = AwardsContent.loadError(APIError(code: .network, message: ""))
+        XCTAssertEqual(network.title, "Не удалось открыть достижения")
+        XCTAssertEqual(network.message, "Нет связи. Проверь интернет.")
+        XCTAssertEqual(network.hint, "Книги никуда не делись — они хранятся на сервере.")
+        XCTAssertEqual(
+            AwardsContent.loadError(APIError(code: .server, message: "")).message,
+            "Сервер не ответил. Попробуй ещё раз."
+        )
+    }
+
+    @MainActor
+    func testAnEmptyShelfOpensNothing() async {
+        let model = AwardsModel(api: testServer(scenario: .empty))
+        await model.load()
+        XCTAssertEqual(model.content?.noneOpened, true)
+        XCTAssertEqual(model.content?.closest, .first)
+    }
+}

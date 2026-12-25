@@ -59,3 +59,39 @@ struct AwardsContent: Equatable {
         )
     }
 }
+
+extension AwardsContent {
+    /// Under «Достижения» while nothing is open (board «17»).
+    static let emptySubtitle = "Пока ни одной — но первая совсем рядом"
+
+    static let emptyNotice = HomeContent.Notice(
+        title: "Первая медаль — за первую книгу",
+        message: "Добавь любую прочитанную книгу, и «Первая страница» откроется сразу. "
+            + "Остальные медали ниже, у каждой видно, сколько осталось.",
+        action: "Добавить книгу",
+        secondaryAction: nil,
+        hint: nil
+    )
+
+    /// With nothing open: the medal nearest its goal, the first in order on a tie; nil once any is open.
+    var closest: AchievementID? {
+        guard noneOpened else { return nil }
+        var best: Medal?
+        for medal in medals where best == nil || medal.fraction > (best?.fraction ?? 0) {
+            best = medal
+        }
+        return best?.id
+    }
+
+    /// The medal's phrase, «Ближе всего» first on the closest one.
+    func accessibilityLabel(for medal: Medal) -> String {
+        medal.id == closest ? "Ближе всего. \(medal.accessibilityLabel)" : medal.accessibilityLabel
+    }
+
+    static func loadError(_ error: APIError) -> HomeErrorContent {
+        HomeErrorContent(
+            error: error, title: "Не удалось открыть достижения",
+            hint: "Книги никуда не делись — они хранятся на сервере."
+        )
+    }
+}
