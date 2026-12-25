@@ -208,4 +208,44 @@ final class ShelfUITests: XCTestCase {
         XCTAssertTrue(banner.waitForNonExistence(timeout: 3))
         XCTAssertFalse(app.buttons["Удалить «Непобедимый»"].exists)
     }
+
+    @MainActor
+    func testTheEmptyShelfAsOnTheBoard() {
+        let app = launch(scenario: "empty")
+        app.buttons["Полка"].tap()
+        XCTAssertTrue(app.staticTexts["Полка пока пустая"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Здесь соберутся все прочитанные книги"].exists)
+        XCTAssertTrue(app.staticTexts[
+            "Добавляй книги, которые уже прочитал, хоть за прошлые годы: дату можно выбрать."
+        ].exists)
+        XCTAssertFalse(app.textFields["Поиск по полке"].exists, "nothing to search")
+        saveScreenshot("shelf-empty")
+
+        app.buttons["Пример"].tap()
+        XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 8))
+        XCTAssertTrue(app.textFields["Поиск по полке"].exists)
+    }
+
+    @MainActor
+    func testAddBookFromTheEmptyShelf() {
+        let app = launch(scenario: "empty")
+        app.buttons["Полка"].tap()
+        XCTAssertTrue(app.staticTexts["Полка пока пустая"].waitForExistence(timeout: 5))
+        app.buttons["Добавить книгу"].tap()
+        XCTAssertTrue(app.staticTexts["Новый трофей"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.textFields["Название книги"].value as? String, "", "an empty title")
+    }
+
+    @MainActor
+    func testALoadErrorWithARetry() {
+        let app = launch(["-fail", "listBooks", "-failWith", "network", "-failTimes", "1"])
+        app.buttons["Полка"].tap()
+        XCTAssertTrue(app.staticTexts["Не удалось открыть полку"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Моя полка"].exists)
+        XCTAssertTrue(app.staticTexts["Нет связи. Проверь интернет."].exists)
+        XCTAssertTrue(app.staticTexts["Книги никуда не делись — они хранятся на сервере."].exists)
+        saveScreenshot("shelf-error")
+        app.buttons["Повторить"].tap()
+        XCTAssertTrue(element(app, beginning: "Мастер и Маргарита").waitForExistence(timeout: 5))
+    }
 }

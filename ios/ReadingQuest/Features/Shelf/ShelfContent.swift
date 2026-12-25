@@ -103,3 +103,23 @@ struct ShelfDeleteError: Equatable {
         message = error.code == .network ? "Нет связи. Проверь интернет." : "Сервер не ответил."
     }
 }
+
+extension ShelfContent {
+    /// Under «Моя полка» when there are no books (board «14 · Пустая полка»).
+    static let emptySubtitle = "Здесь соберутся все прочитанные книги"
+
+    static let emptyNotice = HomeContent.Notice(
+        title: "Полка пока пустая",
+        message: "Каждая книга встаёт сюда с обложкой, оценкой и опытом, который за неё начислен.",
+        action: "Добавить книгу",
+        secondaryAction: "Пример",
+        hint: "Добавляй книги, которые уже прочитал, хоть за прошлые годы: дату можно выбрать."
+    )
+
+    /// The shelf did not load (board «19»; our books are on the server, so nothing is broken on the phone).
+    static func loadError(_ error: APIError) -> HomeErrorContent {
+        HomeErrorContent(
+            error: error, title: "Не удалось открыть полку", hint: "Книги никуда не делись — они хранятся на сервере."
+        )
+    }
+}

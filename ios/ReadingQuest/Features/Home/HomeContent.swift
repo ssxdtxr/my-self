@@ -97,6 +97,13 @@ struct HomeErrorContent: Equatable {
         message = error.code == .network ? "Нет связи. Проверь интернет." : "Сервер не ответил. Попробуй ещё раз."
     }
 
+    /// The same reasons under another heading (the shelf's «Не удалось открыть полку»).
+    init(error: APIError, title: String, hint: String) {
+        self.init(error: error)
+        self.title = title
+        self.hint = hint
+    }
+
     var announcement: String { "\(title). \(message)" }
 }
 

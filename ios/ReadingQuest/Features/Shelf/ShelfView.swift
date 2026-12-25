@@ -18,9 +18,15 @@ struct ShelfView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    ShelfHeader(summary: model?.content?.summary)
+                    ShelfHeader(summary: subtitle)
                         .id(Self.top)
                     switch model?.state ?? .loading {
+                    case let .loaded(content) where content.isEmpty:
+                        NoticeCard(
+                            notice: ShelfContent.emptyNotice, icon: .shelf,
+                            onAction: { onAddBook("") },
+                            onSecondaryAction: { Task { await model?.loadExample() } }
+                        )
                     case let .loaded(content):
                         if let model {
                             ShelfBooks(
@@ -28,9 +34,15 @@ struct ShelfView: View {
                             )
                         }
                     case .loading:
-                        ShelfSkeleton()
-                    case .failed:
-                        EmptyView() // ticket 031
+                        ShelfSkeleton(accessibilityLabel: "Загружаем полку")
+                    case .loadingExample:
+                        ShelfSkeleton(accessibilityLabel: "Загружаем пример полки")
+                    case let .failed(error):
+                        HomeErrorView(
+                            content: ShelfContent.loadError(error),
+                            isRetrying: model?.isRetrying ?? false,
+                            onRetry: { Task { await model?.retry() } }
+                        )
                     }
                 }
                 .padding(.horizontal, 16)
@@ -51,6 +63,19 @@ struct ShelfView: View {
                 AccessibilityNotification.Announcement(text).post()
             }
         }
+        .alert(
+            ExampleErrorContent.title,
+            isPresented: Binding(
+                get: { model?.exampleError != nil },
+                set: { shown in if !shown { model?.dismissExampleError() } }
+            ),
+            presenting: model?.exampleError
+        ) { _ in
+            Button("Повторить") { Task { await model?.loadExample() } }
+            Button("Отмена", role: .cancel) { model?.dismissExampleError() }
+        } message: { error in
+            Text(error.message)
+        }
         .task {
             let model = model ?? ShelfModel(api: dependencies.api)
             self.model = model
@@ -59,6 +84,12 @@ struct ShelfView: View {
     }
 
     /// The cards on screen: a removed one leaves with an animation.
+    /// The counts, or the empty shelf's invitation.
+    @MainActor private var subtitle: String? {
+        guard let content = model?.content else { return nil }
+        return content.isEmpty ? ShelfContent.emptySubtitle : content.summary
+    }
+
     @MainActor private var visibleIDs: [String] {
         (model?.found ?? model?.content)?.rows.map(\.id) ?? []
     }
@@ -265,6 +296,8 @@ struct ShelfRow: View {
 
 /// Five placeholder cards while the shelf loads; VoiceOver hears «Загружаем полку».
 private struct ShelfSkeleton: View {
+    let accessibilityLabel: String
+
     var body: some View {
         VStack(spacing: 12) {
             ForEach(0 ..< 5, id: \.self) { _ in
@@ -282,7 +315,7 @@ private struct ShelfSkeleton: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Загружаем полку")
+        .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(.updatesFrequently)
     }
 }

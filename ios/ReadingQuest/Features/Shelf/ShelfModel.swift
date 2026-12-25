@@ -9,6 +9,8 @@ final class ShelfModel {
         case loading
         case loaded(ShelfContent)
         case failed(APIError)
+        /// «Пример»: the example shelf is on its way.
+        case loadingExample
     }
 
     private(set) var state: State = .loading
@@ -57,6 +59,37 @@ final class ShelfModel {
             state = .loaded(ShelfContent(list: list))
         }
         if !trimmedQuery.isEmpty { await search(trimmedQuery) }
+    }
+
+    /// «Повторить» on the load error is in flight.
+    private(set) var isRetrying = false
+    /// The example did not load; the screen shows an alert, as on the home.
+    private(set) var exampleError: APIError?
+
+    func retry() async {
+        isRetrying = true
+        defer { isRetrying = false }
+        await load()
+    }
+
+    /// Replaces the (empty) shelf with the example. On failure the shelf stays as it was and `exampleError` is set.
+    func loadExample() async {
+        let before = state
+        exampleError = nil
+        state = .loadingExample
+        do {
+            _ = try await api.loadExample()
+            state = try await .loaded(ShelfContent(list: api.listBooks(query: nil)))
+        } catch is CancellationError {
+            state = before
+        } catch {
+            exampleError = Self.apiError(error)
+            state = before
+        }
+    }
+
+    func dismissExampleError() {
+        exampleError = nil
     }
 
     /// The last delete failed: the book is back with a banner (ticket 030).
