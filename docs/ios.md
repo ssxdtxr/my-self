@@ -57,7 +57,7 @@ fail — a pull-to-refresh that fails):
 | `-scenario` | `demo`, `empty`, `newbie`, `streak-lost`, `quests-done`, `legend` | `demo`        |
 | `-latency`  | ms per call                                                       | `450`         |
 | `-fail`     | comma list of operations, or `all`                                | none          |
-| `-failWith` | `network`, `unavailable`, `server`                                | `unavailable` |
+| `-failWith` | `network`, `unavailable`, `server`, `unauthorized`                | `unavailable` |
 | `-failTimes`| only the first N calls of the `-fail` operations break            | all break     |
 | `-failAfter`| the first N calls of the `-fail` operations go through            | `0`           |
 | `-persist`  | `0` keeps changes in memory only                                  | on            |
@@ -68,6 +68,23 @@ scenario's shelf is a JSON file in Application Support/MockServer of the app's c
 
 Scenarios: `demo` (9 books, a 9-week streak), `empty`, `newbie` (one book), `streak-lost`, `quests-done`
 (every weekly quest done), `legend` (every achievement, a legendary author).
+
+## Account
+
+Without an account the app runs on the mock above (books on the phone). Главная → the account button → «Аккаунт»
+signs in to a real server (`docs/server.md`): `App/Account.swift` keeps the session in the Keychain and swaps the
+API, which rebuilds every tab. `unauthorized` from the server signs out and reopens the sheet.
+
+For UI tests and demos, `-account mock` signs in without a server (the session is in memory):
+
+| Argument          | Values                                                                          |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `-account`        | `mock`: anyone gets in; the name «занято» is taken, the password `00000000` is wrong |
+| `-session`        | a name: start signed in                                                         |
+| `-accountScenario`| the signed-in reader's shelf, a scenario name (`newbie`)                        |
+| `-accountFail`    | `unauthorized` (or `network`, …): every call of the signed-in shelf fails       |
+
+UI tests type digits into the password field: the simulator's secure field drops typed letters.
 
 ## Reference summaries
 

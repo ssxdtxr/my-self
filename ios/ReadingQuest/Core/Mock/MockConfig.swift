@@ -2,6 +2,8 @@ import Foundation
 
 enum MockFailure: String, Sendable, CaseIterable {
     case network, unavailable, server
+    /// The server forgot the session: the app signs out (an account's mock only makes sense with `-account mock`).
+    case unauthorized
 }
 
 /// How the mock server behaves, read from launch arguments (Xcode scheme, `simctl launch`, UI tests):

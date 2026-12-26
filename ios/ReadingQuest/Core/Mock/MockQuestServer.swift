@@ -15,6 +15,7 @@ actor MockQuestServer: QuestAPI {
         .network: "Нет соединения с сервером",
         .unavailable: "Сервер временно недоступен",
         .server: "Ошибка на сервере",
+        .unauthorized: "Войди в аккаунт заново",
     ]
 
     init(

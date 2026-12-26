@@ -21,6 +21,7 @@ struct HomeTitle: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 12)
+            AccountButton()
             if let level {
                 Text("\(level)")
                     .font(.display(18, relativeTo: .title3))
@@ -33,5 +34,32 @@ struct HomeTitle: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Opens «Аккаунт»: a person when the books live on the phone, the reader's initial when signed in.
+struct AccountButton: View {
+    @Environment(Account.self) private var account: Account?
+
+    var body: some View {
+        if let account {
+            Button { account.openSheet() } label: {
+                Group {
+                    if let name = account.session?.name, let initial = name.first {
+                        Text(String(initial).uppercased())
+                            .font(.display(17, relativeTo: .title3))
+                            .foregroundStyle(Color.violet)
+                    } else {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(Color.muted)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .glass(Circle())
+            }
+            .buttonStyle(SpringPressStyle())
+            .accessibilityLabel(account.buttonLabel)
+        }
     }
 }
